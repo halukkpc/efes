@@ -1,0 +1,50 @@
+/// Uygulamadaki tüm kullanıcıya görünen Türkçe metinler burada toplanır.
+/// Hardcoded string yok — her metin buradan referanslanır.
+class AppStrings {
+  AppStrings._();
+
+  static const appTitle = 'Efes';
+
+  // Alt navigasyon sekmeleri
+  static const tabPrices = 'Fiyatlar';
+  static const tabPortfolio = 'Portföy';
+  static const tabConverter = 'Çevirici';
+
+  // Fiyatlar sayfası
+  static const pricesAppBarTitle =
+      'Fiyatlar'; // tabPrices ile aynı değer, farklı bağlam
+  static const sectionGold = 'ALTIN';
+  static const sectionCurrency = 'DÖVİZ';
+  static const buyLabel = 'Alış';
+
+  // Canlı durum göstergesi (LiveStatusIndicator)
+  // Not: lastUpdatePrefix ile eşdeğer, ayrı tutuldu.
+  static const liveStatusPrefix = 'Son güncelleme';
+  static const lastUpdatePrefix = 'Son güncelleme';
+
+  // Güncel-değil banner (StaleBanner)
+  static const staleBannerTitle = 'Fiyatlar güncel değil';
+  static const staleBannerLastPrefix = 'Son';
+  static const staleBannerConnecting = 'bağlantı kontrol ediliyor';
+  static const staleBannerRefresh = 'Yenile';
+
+  // Portföy sayfası
+  static const portfolioAppBarTitle =
+      'Portföy'; // tabPortfolio ile aynı değer, farklı bağlam
+  static const portfolioTotalValue = 'Toplam Portföy Değeri';
+  static const portfolioTotalCost = 'Toplam maliyet';
+  static const portfolioToday = 'Bugün';
+  static const portfolioMyAssets = 'VARLIKLARIM';
+  static const portfolioAverageCostPrefix = 'ort.';
+  static const emptyPortfolioTitle = 'Portföyün boş';
+  static const emptyPortfolioDescription =
+      'İlk varlığını ekle, kâr/zararını anlık takip etmeye başla.';
+  static const emptyPortfolioCtaButton = 'İlk Varlığını Ekle';
+
+  // Çevirici sayfası
+  static const converterAppBarTitle = 'Çevirici';
+  static const converterFromLabel = 'Gram Altın';
+  static const converterToLabel = 'Türk Lirası';
+  static const converterUnitGram = 'gram';
+  static const converterUnitTry = '₺ TRY';
+}
