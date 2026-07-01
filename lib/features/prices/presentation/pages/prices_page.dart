@@ -1,31 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/database/database.dart';
+import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/mock/asset_category.dart';
-import '../../../../shared/mock/mock_data.dart';
 import '../../../../shared/widgets/live_status_indicator.dart';
+import '../../../../shared/widgets/stale_banner.dart';
+import '../../bloc/prices_bloc.dart';
+import '../../data/models/price_with_status.dart';
 import '../widgets/price_row.dart';
 import '../widgets/price_section_header.dart';
+import '../widgets/price_skeleton_row.dart';
 
 class PricesPage extends StatelessWidget {
   const PricesPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    return BlocProvider<PricesBloc>(
+      create: (_) => sl<PricesBloc>()..add(const PricesSubscriptionRequested()),
+      child: const PricesView(),
+    );
+  }
+}
+
+class PricesView extends StatelessWidget {
+  const PricesView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.appColors;
     final scheme = Theme.of(context).colorScheme;
-
-    final goldAssets = kAssets
-        .where((a) => a.category == AssetCategory.gold)
-        .toList();
-    final currencyAssets = kAssets
-        .where((a) => a.category == AssetCategory.currency)
-        .toList();
-
-    // Tüm kotalar aynı updatedAt'a sahip — herhangi birinden al
-    final lastUpdate = kQuotes.first.updatedAt;
 
     return Scaffold(
       appBar: PreferredSize(
@@ -48,7 +56,7 @@ class PricesPage extends StatelessWidget {
                       style: AppTypography.screenTitle(scheme.onSurface),
                     ),
                     const SizedBox(height: 4),
-                    LiveStatusIndicator(lastUpdate: lastUpdate),
+                    const _StatusLine(),
                   ],
                 ),
                 const Spacer(),
@@ -60,21 +68,307 @@ class PricesPage extends StatelessWidget {
           ),
         ),
       ),
-      body: ListView(
-        children: [
-          _PriceCard(
-            header: AppStrings.sectionGold,
-            assets: goldAssets,
-            dividerColor: colors.divider,
-            scheme: scheme,
+      body: BlocBuilder<PricesBloc, PricesState>(
+        builder: (context, state) {
+          return switch (state) {
+            PricesInitial() || PricesLoading() => const _LoadingBody(),
+            PricesError(:final message) => _ErrorBody(message: message),
+            // Boş liste (ilk açılış, DB henüz dolmadı) = yükleniyor kabul.
+            PricesLoaded(:final prices) when prices.isEmpty => const _LoadingBody(),
+            PricesLoaded(:final prices, :final assets, :final isRefreshing) =>
+              _LoadedBody(
+                prices: prices,
+                assets: assets,
+                isRefreshing: isRefreshing,
+              ),
+          };
+        },
+      ),
+    );
+  }
+}
+
+/// AppBar altındaki durum satırı — veri varsa "Son güncelleme HH:mm",
+/// yoksa "Güncelleniyor…".
+class _StatusLine extends StatelessWidget {
+  const _StatusLine();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<PricesBloc, PricesState>(
+      builder: (context, state) {
+        final lastUpdate = switch (state) {
+          PricesLoaded(:final prices) when prices.isNotEmpty =>
+            prices.first.quote.updatedAt,
+          _ => null,
+        };
+        if (lastUpdate != null) {
+          return LiveStatusIndicator(lastUpdate: lastUpdate);
+        }
+        return Text(
+          AppStrings.liveStatusUpdating,
+          style: AppTypography.caption(context.appColors.textSecondary),
+        );
+      },
+    );
+  }
+}
+
+/// Dolu durum — stale banner + refresh göstergesi + kartlar.
+class _LoadedBody extends StatelessWidget {
+  final List<PriceWithStatus> prices;
+  final List<Asset> assets;
+  final bool isRefreshing;
+
+  const _LoadedBody({
+    required this.prices,
+    required this.assets,
+    required this.isRefreshing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final scheme = Theme.of(context).colorScheme;
+
+    final priceById = {for (final p in prices) p.assetId: p};
+    // Tüm liste aynı çağrıda güncellendiği için tek kontrol yeterli.
+    final isStale = prices.any((p) => p.isStale);
+    final lastUpdate = prices.first.quote.updatedAt;
+
+    final goldAssets =
+        assets.where((a) => a.category == AssetCategory.gold).toList();
+    final currencyAssets =
+        assets.where((a) => a.category == AssetCategory.currency).toList();
+
+    return Column(
+      children: [
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: isStale
+              ? StaleBanner(
+                  key: const ValueKey('stale-banner'),
+                  lastUpdate: lastUpdate,
+                  onRefresh: () => context
+                      .read<PricesBloc>()
+                      .add(const PricesRefreshRequested()),
+                )
+              : const SizedBox(key: ValueKey('no-banner'), width: double.infinity),
+        ),
+        // Pull-to-refresh sırasında ince şerit — layout zıplamasın diye sabit 2px slot.
+        SizedBox(
+          height: 2,
+          child: isRefreshing
+              ? LinearProgressIndicator(
+                  minHeight: 2,
+                  color: colors.accent,
+                  backgroundColor: Colors.transparent,
+                )
+              : null,
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: colors.accent,
+            onRefresh: () async {
+              final bloc = context.read<PricesBloc>();
+              bloc.add(const PricesRefreshRequested());
+              // Refresh bitene kadar bekle (isRefreshing yeniden false olana dek).
+              await bloc.stream.firstWhere(
+                (s) => s is! PricesLoaded || !s.isRefreshing,
+              );
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                _PriceCard(
+                  header: AppStrings.sectionGold,
+                  assets: goldAssets,
+                  priceById: priceById,
+                  dividerColor: colors.divider,
+                  scheme: scheme,
+                ),
+                _PriceCard(
+                  header: AppStrings.sectionCurrency,
+                  assets: currencyAssets,
+                  priceById: priceById,
+                  dividerColor: colors.divider,
+                  scheme: scheme,
+                ),
+              ],
+            ),
           ),
-          _PriceCard(
-            header: AppStrings.sectionCurrency,
-            assets: currencyAssets,
-            dividerColor: colors.divider,
-            scheme: scheme,
-          ),
-        ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Yükleniyor durumu — soluk skeleton kartlar.
+class _LoadingBody extends StatelessWidget {
+  const _LoadingBody();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final scheme = Theme.of(context).colorScheme;
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        _SkeletonCard(
+          header: AppStrings.sectionGold,
+          rowCount: 5,
+          dividerColor: colors.divider,
+          scheme: scheme,
+        ),
+        _SkeletonCard(
+          header: AppStrings.sectionCurrency,
+          rowCount: 3,
+          dividerColor: colors.divider,
+          scheme: scheme,
+        ),
+      ],
+    );
+  }
+}
+
+/// Hata durumu — DB'de gösterecek veri yok.
+class _ErrorBody extends StatelessWidget {
+  final String message;
+
+  const _ErrorBody({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(AppIcons.staleWarning, color: colors.stale, size: 40),
+            const SizedBox(height: AppSpacing.s4),
+            Text(
+              AppStrings.pricesErrorTitle,
+              style: AppTypography.sectionTitle(scheme.onSurface),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.s2),
+            Text(
+              message,
+              style: AppTypography.caption(colors.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            FilledButton(
+              onPressed: () =>
+                  context.read<PricesBloc>().add(const PricesRefreshRequested()),
+              child: const Text(AppStrings.pricesErrorRetry),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Varlık grubunu kapsayan kart (ALTIN / DÖVİZ) — sadece fiyatı olan satırlar.
+class _PriceCard extends StatelessWidget {
+  final String header;
+  final List<Asset> assets;
+  final Map<String, PriceWithStatus> priceById;
+  final Color dividerColor;
+  final ColorScheme scheme;
+
+  const _PriceCard({
+    required this.header,
+    required this.assets,
+    required this.priceById,
+    required this.dividerColor,
+    required this.scheme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (final asset in assets) {
+      final price = priceById[asset.id];
+      if (price == null) continue; // fiyatı henüz gelmemiş varlığı atla
+      if (rows.isNotEmpty) rows.add(Container(height: 1, color: dividerColor));
+      rows.add(PriceRow(asset: asset, price: price));
+    }
+    if (rows.isEmpty) return const SizedBox.shrink();
+
+    return _CardShell(
+      dividerColor: dividerColor,
+      scheme: scheme,
+      children: [PriceSectionHeader(header), ...rows],
+    );
+  }
+}
+
+/// Skeleton kart — [rowCount] soluk satır.
+class _SkeletonCard extends StatelessWidget {
+  final String header;
+  final int rowCount;
+  final Color dividerColor;
+  final ColorScheme scheme;
+
+  const _SkeletonCard({
+    required this.header,
+    required this.rowCount,
+    required this.dividerColor,
+    required this.scheme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (int i = 0; i < rowCount; i++) {
+      if (i > 0) rows.add(Container(height: 1, color: dividerColor));
+      rows.add(const PriceSkeletonRow());
+    }
+    return _CardShell(
+      dividerColor: dividerColor,
+      scheme: scheme,
+      children: [PriceSectionHeader(header), ...rows],
+    );
+  }
+}
+
+/// Ortak kart kabuğu (kenarlık + radius + clip).
+class _CardShell extends StatelessWidget {
+  final Color dividerColor;
+  final ColorScheme scheme;
+  final List<Widget> children;
+
+  const _CardShell({
+    required this.dividerColor,
+    required this.scheme,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s4,
+        vertical: AppSpacing.s3,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: dividerColor, width: 1),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        ),
       ),
     );
   }
@@ -97,49 +391,6 @@ class _AppBarIconButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Icon(icon, size: 20, color: colors.textSecondary),
-    );
-  }
-}
-
-/// Varlık grubunu kapsayan kart (ALTIN / DÖVİZ).
-class _PriceCard extends StatelessWidget {
-  final String header;
-  final List<MockAsset> assets;
-  final Color dividerColor;
-  final ColorScheme scheme;
-
-  const _PriceCard({
-    required this.header,
-    required this.assets,
-    required this.dividerColor,
-    required this.scheme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s4,
-        vertical: AppSpacing.s3,
-      ),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: dividerColor, width: 1),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            PriceSectionHeader(header),
-            for (int i = 0; i < assets.length; i++) ...[
-              if (i > 0) Container(height: 1, color: dividerColor),
-              PriceRow(asset: assets[i], quote: quoteFor(assets[i].id)),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }

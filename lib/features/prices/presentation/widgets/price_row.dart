@@ -2,26 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/database/database.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/number_format.dart';
 import '../../../../shared/mock/asset_category.dart';
-import '../../../../shared/mock/mock_data.dart';
 import '../../../../shared/widgets/asset_icon.dart';
 import '../../../../shared/widgets/change_pill.dart';
+import '../../data/models/price_with_status.dart';
 
 /// Tek bir varlık fiyat satırı — kart içinde kullanılır.
 ///
-/// Yapı: [AssetIcon 9px] isim + alış fiyatı ↔ satış fiyatı + [ChangePill]
+/// Yapı: [AssetIcon] · isim + alış fiyatı ↔ satış fiyatı + [ChangePill]
+/// Döviz sembolü DB'de ayrı alan olmadığından currency `unit`'inden alınır
+/// (seed: usd_try→$, eur_try→€, gbp_try→£).
 class PriceRow extends StatelessWidget {
-  final MockAsset asset;
-  final MockPriceQuote quote;
+  final Asset asset;
+  final PriceWithStatus price;
 
-  const PriceRow({super.key, required this.asset, required this.quote});
+  const PriceRow({super.key, required this.asset, required this.price});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final scheme = Theme.of(context).colorScheme;
+    final quote = price.quote;
+    final isGold = asset.category == AssetCategory.gold;
+    final currencySymbol = isGold ? '' : asset.unit;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -32,8 +38,8 @@ class PriceRow extends StatelessWidget {
         children: [
           AssetIcon(
             category: asset.category,
-            currencySymbol: asset.currencySymbol ?? '',
-            size: asset.category == AssetCategory.gold ? 9 : 36,
+            currencySymbol: currencySymbol,
+            size: isGold ? 9 : 36,
           ),
           const SizedBox(width: AppSpacing.s3),
           Expanded(
@@ -72,7 +78,7 @@ class PriceRow extends StatelessWidget {
               const SizedBox(height: 4),
               ChangePill(
                 percent: quote.changePercent,
-                direction: quote.direction,
+                direction: quote.changeDirection,
               ),
             ],
           ),

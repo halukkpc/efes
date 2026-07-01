@@ -1,7 +1,5 @@
-// PricesBloc testi — bloc_test + el yazımı sahte repository (mocktail yok).
+// PricesBloc testi — bloc_test + ortak sahte repository + in-memory assets.
 // flutter test test/prices_bloc_test.dart
-
-import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:drift/native.dart';
@@ -9,54 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:efes/core/database/database.dart';
 import 'package:efes/core/network/models/truncgil_exception.dart';
-import 'package:efes/core/network/truncgil_api_client.dart';
 import 'package:efes/features/prices/bloc/prices_bloc.dart';
 import 'package:efes/features/prices/data/models/price_with_status.dart';
 import 'package:efes/features/prices/data/models/refresh_result.dart';
-import 'package:efes/features/prices/data/price_repository.dart';
 import 'package:efes/shared/mock/price_direction.dart';
 
-/// PriceRepository'yi override eden sahte — network/DB'ye gitmez, deterministik.
-/// super constructor için gerçek DAO gerektiğinden in-memory DB tutar ama
-/// watchPrices/refresh override edildiği için o DB hiç sorgulanmaz.
-class _FakeRepo extends PriceRepository {
-  _FakeRepo._(AppDatabase db)
-      : _db = db,
-        super(dao: db.priceQuotesDao, api: TruncgilApiClient());
-
-  factory _FakeRepo() => _FakeRepo._(AppDatabase(NativeDatabase.memory()));
-
-  final AppDatabase _db;
-  final _controller = StreamController<List<PriceWithStatus>>.broadcast();
-
-  RefreshResult refreshResult = const RefreshSuccess(1);
-  int startAutoRefreshCalls = 0;
-  int stopAutoRefreshCalls = 0;
-
-  /// Test içinden stream'e yeni veri iter.
-  void pushPrices(List<PriceWithStatus> prices) => _controller.add(prices);
-
-  @override
-  Stream<List<PriceWithStatus>> watchPrices() => _controller.stream;
-
-  @override
-  Future<RefreshResult> refresh() async => refreshResult;
-
-  @override
-  void startAutoRefresh({Duration interval = const Duration(seconds: 15)}) {
-    startAutoRefreshCalls++;
-  }
-
-  @override
-  void stopAutoRefresh() {
-    stopAutoRefreshCalls++;
-  }
-
-  Future<void> disposeFake() async {
-    await _controller.close();
-    await _db.close();
-  }
-}
+import 'helpers/fake_price_repository.dart';
 
 PriceWithStatus _samplePrice({bool isStale = false}) => PriceWithStatus(
       quote: PriceQuote(
@@ -72,17 +28,26 @@ PriceWithStatus _samplePrice({bool isStale = false}) => PriceWithStatus(
     );
 
 void main() {
-  late _FakeRepo fakeRepo;
+  late AppDatabase db;
+  late FakePriceRepository fakeRepo;
 
-  setUp(() => fakeRepo = _FakeRepo());
-  tearDown(() => fakeRepo.disposeFake());
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    await db.assetsDao.seedIfEmpty(kSeedAssets);
+    fakeRepo = FakePriceRepository(db.priceQuotesDao);
+  });
+
+  tearDown(() async {
+    await fakeRepo.dispose();
+    await db.close();
+  });
 
   blocTest<PricesBloc, PricesState>(
-    'SubscriptionRequested → PricesLoading, sonra ilk veride PricesLoaded',
-    build: () => PricesBloc(fakeRepo),
+    'SubscriptionRequested → PricesLoading, sonra ilk veride PricesLoaded (assets dolu)',
+    build: () => PricesBloc(fakeRepo, db.assetsDao),
     act: (bloc) async {
       bloc.add(const PricesSubscriptionRequested());
-      // Handler'ın stream'e abone olmasına izin ver, sonra veri it.
+      // Handler assets'i yükleyip stream'e abone olsun, sonra veri it.
       await Future<void>.delayed(const Duration(milliseconds: 10));
       fakeRepo.pushPrices([_samplePrice()]);
     },
@@ -90,6 +55,7 @@ void main() {
       isA<PricesLoading>(),
       isA<PricesLoaded>()
           .having((s) => s.prices.length, 'prices.length', 1)
+          .having((s) => s.assets.length, 'assets.length', 8)
           .having((s) => s.isRefreshing, 'isRefreshing', false),
     ],
     verify: (_) => expect(fakeRepo.startAutoRefreshCalls, 1),
@@ -97,8 +63,8 @@ void main() {
 
   blocTest<PricesBloc, PricesState>(
     'RefreshRequested → isRefreshing true, sonra false',
-    build: () => PricesBloc(fakeRepo),
-    seed: () => PricesLoaded(prices: [_samplePrice()]),
+    build: () => PricesBloc(fakeRepo, db.assetsDao),
+    seed: () => PricesLoaded(prices: [_samplePrice()], assets: const []),
     act: (bloc) => bloc.add(const PricesRefreshRequested()),
     expect: () => [
       isA<PricesLoaded>().having((s) => s.isRefreshing, 'isRefreshing', true),
@@ -111,9 +77,9 @@ void main() {
     build: () {
       fakeRepo.refreshResult =
           const RefreshFailure(TruncgilApiException('İnternet bağlantısı yok'));
-      return PricesBloc(fakeRepo);
+      return PricesBloc(fakeRepo, db.assetsDao);
     },
-    seed: () => PricesLoaded(prices: [_samplePrice()]),
+    seed: () => PricesLoaded(prices: [_samplePrice()], assets: const []),
     act: (bloc) => bloc.add(const PricesRefreshRequested()),
     expect: () => [
       isA<PricesLoaded>().having((s) => s.isRefreshing, 'isRefreshing', true),
@@ -126,7 +92,7 @@ void main() {
     build: () {
       fakeRepo.refreshResult =
           const RefreshFailure(TruncgilApiException('İnternet bağlantısı yok'));
-      return PricesBloc(fakeRepo);
+      return PricesBloc(fakeRepo, db.assetsDao);
     },
     // seed yok — state PricesInitial (gösterecek veri yok).
     act: (bloc) => bloc.add(const PricesRefreshRequested()),
@@ -137,7 +103,7 @@ void main() {
   );
 
   test('close() aboneliği iptal eder ve stopAutoRefresh çağırır', () async {
-    final bloc = PricesBloc(fakeRepo);
+    final bloc = PricesBloc(fakeRepo, db.assetsDao);
     bloc.add(const PricesSubscriptionRequested());
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(fakeRepo.startAutoRefreshCalls, 1);

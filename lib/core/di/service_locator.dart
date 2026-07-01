@@ -41,6 +41,8 @@ Future<void> setupLocator() async {
     dispose: (repo) => repo.dispose(),
   );
 
-  // e) Bloc — factory (her ihtiyaçta yeni instance); repository constructor'dan.
-  sl.registerFactory<PricesBloc>(() => PricesBloc(sl<PriceRepository>()));
+  // e) Bloc — factory (her ihtiyaçta yeni instance); bağımlılıklar constructor'dan.
+  sl.registerFactory<PricesBloc>(
+    () => PricesBloc(sl<PriceRepository>(), sl<AssetsDao>()),
+  );
 }

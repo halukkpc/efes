@@ -17,6 +17,11 @@ class AppStrings {
   static const sectionCurrency = 'DÖVİZ';
   static const buyLabel = 'Alış';
 
+  // Fiyatlar — durum metinleri (BLoC state'leri)
+  static const liveStatusUpdating = 'Güncelleniyor…';
+  static const pricesErrorTitle = 'Fiyatlar yüklenemedi';
+  static const pricesErrorRetry = 'Yeniden Dene';
+
   // Canlı durum göstergesi (LiveStatusIndicator)
   // Not: lastUpdatePrefix ile eşdeğer, ayrı tutuldu.
   static const liveStatusPrefix = 'Son güncelleme';

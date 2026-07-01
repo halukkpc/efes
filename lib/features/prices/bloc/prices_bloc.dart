@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/database/database.dart';
 import '../data/models/price_with_status.dart';
 import '../data/models/refresh_result.dart';
 import '../data/price_repository.dart';
@@ -19,9 +20,14 @@ part 'prices_state.dart';
 ///   [PricesError].
 class PricesBloc extends Bloc<PricesEvent, PricesState> {
   final PriceRepository _repository;
+  final AssetsDao _assetsDao;
   StreamSubscription<List<PriceWithStatus>>? _pricesSub;
 
-  PricesBloc(this._repository) : super(const PricesInitial()) {
+  /// Varlık metadata'sı — bir kez yüklenir, her PricesLoaded'a taşınır.
+  List<Asset> _assets = const [];
+
+  PricesBloc(this._repository, this._assetsDao)
+      : super(const PricesInitial()) {
     on<PricesSubscriptionRequested>(_onSubscriptionRequested);
     on<PricesRefreshRequested>(_onRefreshRequested);
     on<_PricesUpdated>(_onUpdated);
@@ -32,6 +38,7 @@ class PricesBloc extends Bloc<PricesEvent, PricesState> {
     Emitter<PricesState> emit,
   ) async {
     emit(const PricesLoading());
+    _assets = await _assetsDao.getAll();
     _repository.startAutoRefresh();
     await _pricesSub?.cancel();
     _pricesSub = _repository.watchPrices().listen(
@@ -45,7 +52,7 @@ class PricesBloc extends Bloc<PricesEvent, PricesState> {
     if (s is PricesLoaded) {
       emit(s.copyWith(prices: event.prices));
     } else {
-      emit(PricesLoaded(prices: event.prices));
+      emit(PricesLoaded(prices: event.prices, assets: _assets));
     }
   }
 
