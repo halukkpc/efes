@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'core/di/service_locator.dart';
 
-void main() => runApp(const EfesApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await setupLocator();
+  runApp(const EfesApp());
+}
