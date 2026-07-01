@@ -7,21 +7,23 @@ import '../../../../core/utils/number_format.dart';
 import '../../../../shared/widgets/change_pill.dart';
 
 /// Portföy ekranı üst özet kartı.
-/// Toplam değer (büyük rakam), toplam değişim, maliyet ve günlük P&L gösterir.
+/// Toplam değer (büyük rakam), kâr/zarar yüzdesi (çip), maliyet ve kâr/zarar ₺.
 class PortfolioSummaryCard extends StatelessWidget {
   final double totalValue;
   final double totalCost;
-  final double dailyChange;
-  final double dailyChangePercent;
-  final double totalChangePercent;
+
+  /// Toplam kâr/zarar (₺) — totalValue − totalCost.
+  final double profitLoss;
+
+  /// Toplam kâr/zarar yüzdesi.
+  final double profitLossPercent;
 
   const PortfolioSummaryCard({
     super.key,
     required this.totalValue,
     required this.totalCost,
-    required this.dailyChange,
-    required this.dailyChangePercent,
-    required this.totalChangePercent,
+    required this.profitLoss,
+    required this.profitLossPercent,
   });
 
   @override
@@ -112,8 +114,8 @@ class PortfolioSummaryCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                // Toplam değişim çipi (büyük varyant)
-                ChangePill(percent: totalChangePercent, large: true),
+                // Kâr/zarar yüzdesi çipi (büyük varyant)
+                ChangePill(percent: profitLossPercent, large: true),
                 const SizedBox(height: 16),
                 // Divider
                 Container(height: 1, color: colors.divider),
@@ -131,9 +133,9 @@ class PortfolioSummaryCard extends StatelessWidget {
                     ),
                     Expanded(
                       child: _StatColumn(
-                        label: AppStrings.portfolioToday,
-                        value: formatChange(dailyChange),
-                        valueColor: dailyChange >= 0 ? colors.up : colors.down,
+                        label: AppStrings.portfolioProfitLoss,
+                        value: formatChange(profitLoss),
+                        valueColor: profitLoss >= 0 ? colors.up : colors.down,
                         colors: colors,
                       ),
                     ),

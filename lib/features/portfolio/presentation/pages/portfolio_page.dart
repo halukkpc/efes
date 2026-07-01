@@ -1,53 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/database/database.dart';
+import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../shared/mock/mock_data.dart';
-import '../../../../shared/mock/price_direction.dart';
+import '../../../prices/presentation/widgets/price_section_header.dart';
+import '../../../prices/presentation/widgets/price_skeleton_row.dart';
+import '../../bloc/portfolio_bloc.dart';
 import '../widgets/empty_portfolio_view.dart';
 import '../widgets/portfolio_item_row.dart';
 import '../widgets/portfolio_summary_card.dart';
-import '../../../prices/presentation/widgets/price_section_header.dart';
 
 class PortfolioPage extends StatelessWidget {
   const PortfolioPage({super.key});
 
-  // `isEmpty = true` yapınca boş durum görünür — test için değiştir, sonra false'a dön.
-  static const isEmpty = false;
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<PortfolioBloc>(
+      create: (_) =>
+          sl<PortfolioBloc>()..add(const PortfolioSubscriptionRequested()),
+      child: const PortfolioView(),
+    );
+  }
+}
+
+class PortfolioView extends StatelessWidget {
+  const PortfolioView({super.key});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final scheme = Theme.of(context).colorScheme;
-
-    if (isEmpty) return const EmptyPortfolioView();
-
-    // Özet hesaplamalar — kPortfolioItems + kQuotes'tan türetilir
-    double totalValue = 0;
-    double totalCost = 0;
-    double dailyChange = 0;
-
-    for (final item in kPortfolioItems) {
-      final quote = quoteFor(item.assetId);
-      final itemValue = item.amount * quote.sell;
-      final itemCost = item.amount * item.avgCostTry;
-      final sign = switch (quote.direction) {
-        PriceDirection.up => 1.0,
-        PriceDirection.down => -1.0,
-        PriceDirection.flat => 0.0,
-      };
-      totalValue += itemValue;
-      totalCost += itemCost;
-      dailyChange += itemValue * (quote.changePercent / 100) * sign;
-    }
-
-    final totalChangePercent = totalCost > 0
-        ? (totalValue - totalCost) / totalCost * 100
-        : 0.0;
-    final dailyChangePercent = (totalValue - dailyChange) > 0
-        ? dailyChange / (totalValue - dailyChange) * 100
-        : 0.0;
 
     return Scaffold(
       appBar: AppBar(
@@ -66,43 +51,249 @@ class PortfolioPage extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView(
-        children: [
-          PortfolioSummaryCard(
-            totalValue: totalValue,
-            totalCost: totalCost,
-            dailyChange: dailyChange,
-            dailyChangePercent: dailyChangePercent,
-            totalChangePercent: totalChangePercent,
-          ),
-          PriceSectionHeader(AppStrings.portfolioMyAssets),
-          Container(
-            margin: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s4,
-              vertical: AppSpacing.s2,
-            ),
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(AppRadius.xl),
-              border: Border.all(color: colors.divider, width: 1),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.xl),
-              child: Column(
-                children: [
-                  for (int i = 0; i < kPortfolioItems.length; i++) ...[
-                    if (i > 0) Container(height: 1, color: colors.divider),
-                    PortfolioItemRow(
-                      asset: assetFor(kPortfolioItems[i].assetId),
-                      quote: quoteFor(kPortfolioItems[i].assetId),
-                      item: kPortfolioItems[i],
-                    ),
-                  ],
-                ],
+      body: BlocBuilder<PortfolioBloc, PortfolioState>(
+        builder: (context, state) {
+          return switch (state) {
+            PortfolioInitial() || PortfolioLoading() => const _LoadingBody(),
+            PortfolioError(:final message) => _ErrorBody(message: message),
+            PortfolioLoaded(:final items) when items.isEmpty =>
+              const EmptyPortfolioView(),
+            PortfolioLoaded(
+              :final assets,
+              :final items,
+              :final priceMap,
+              :final totalValueTry,
+              :final totalCostTry,
+              :final todayChangeTry,
+            ) =>
+              _LoadedBody(
+                assets: assets,
+                items: items,
+                priceMap: priceMap,
+                totalValue: totalValueTry,
+                totalCost: totalCostTry,
+                profitLoss: todayChangeTry,
               ),
+          };
+        },
+      ),
+    );
+  }
+}
+
+/// Dolu portföy — özet kart + kalem listesi.
+class _LoadedBody extends StatelessWidget {
+  final List<Asset> assets;
+  final List<PortfolioItem> items;
+  final Map<String, PriceQuote> priceMap;
+  final double totalValue;
+  final double totalCost;
+  final double profitLoss;
+
+  const _LoadedBody({
+    required this.assets,
+    required this.items,
+    required this.priceMap,
+    required this.totalValue,
+    required this.totalCost,
+    required this.profitLoss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final scheme = Theme.of(context).colorScheme;
+
+    final assetById = {for (final a in assets) a.id: a};
+    final plPercent = totalCost > 0 ? profitLoss / totalCost * 100 : 0.0;
+
+    final rows = <Widget>[];
+    for (final item in items) {
+      final asset = assetById[item.assetId];
+      if (asset == null) continue; // seed'de yok — atla (crash yok)
+      if (rows.isNotEmpty) rows.add(Container(height: 1, color: colors.divider));
+      rows.add(
+        PortfolioItemRow(
+          asset: asset,
+          quote: priceMap[item.assetId],
+          item: item,
+        ),
+      );
+    }
+
+    return ListView(
+      children: [
+        PortfolioSummaryCard(
+          totalValue: totalValue,
+          totalCost: totalCost,
+          profitLoss: profitLoss,
+          profitLossPercent: plPercent,
+        ),
+        PriceSectionHeader(AppStrings.portfolioMyAssets),
+        _CardShell(
+          dividerColor: colors.divider,
+          scheme: scheme,
+          children: rows,
+        ),
+      ],
+    );
+  }
+}
+
+/// Yükleniyor — özet kart placeholder + soluk kalem satırları.
+class _LoadingBody extends StatelessWidget {
+  const _LoadingBody();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final scheme = Theme.of(context).colorScheme;
+
+    return ListView(
+      children: [
+        const _SummarySkeleton(),
+        PriceSectionHeader(AppStrings.portfolioMyAssets),
+        _CardShell(
+          dividerColor: colors.divider,
+          scheme: scheme,
+          children: [
+            for (int i = 0; i < 3; i++) ...[
+              if (i > 0) Container(height: 1, color: colors.divider),
+              const PriceSkeletonRow(),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Hata — DB stream'i ya da asset yüklemesi başarısız.
+class _ErrorBody extends StatelessWidget {
+  final String message;
+
+  const _ErrorBody({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(AppIcons.staleWarning, color: colors.stale, size: 40),
+            const SizedBox(height: AppSpacing.s4),
+            Text(
+              AppStrings.portfolioErrorTitle,
+              style: AppTypography.sectionTitle(scheme.onSurface),
+              textAlign: TextAlign.center,
             ),
+            const SizedBox(height: AppSpacing.s2),
+            Text(
+              message,
+              style: AppTypography.caption(colors.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            FilledButton(
+              onPressed: () => context
+                  .read<PortfolioBloc>()
+                  .add(const PortfolioSubscriptionRequested()),
+              child: const Text(AppStrings.pricesErrorRetry),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Kalem listesini saran kart kabuğu.
+class _CardShell extends StatelessWidget {
+  final Color dividerColor;
+  final ColorScheme scheme;
+  final List<Widget> children;
+
+  const _CardShell({
+    required this.dividerColor,
+    required this.scheme,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s4,
+        vertical: AppSpacing.s2,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: dividerColor, width: 1),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: Column(children: children),
+      ),
+    );
+  }
+}
+
+/// Büyük özet kartı placeholder'ı (soluk barlar).
+class _SummarySkeleton extends StatelessWidget {
+  const _SummarySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final scheme = Theme.of(context).colorScheme;
+    final bar = colors.textSecondary.withValues(alpha: 0.14);
+
+    Widget block(double w, double h) => Container(
+          width: w,
+          height: h,
+          decoration: BoxDecoration(
+            color: bar,
+            borderRadius: BorderRadius.circular(4),
           ),
-        ],
+        );
+
+    return Container(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s4,
+        vertical: AppSpacing.s3,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: colors.divider, width: 1),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            block(120, 12),
+            const SizedBox(height: 12),
+            block(200, 34),
+            const SizedBox(height: 14),
+            block(90, 22),
+            const SizedBox(height: 16),
+            Container(height: 1, color: colors.divider),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(child: block(80, 14)),
+                Expanded(child: block(80, 14)),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

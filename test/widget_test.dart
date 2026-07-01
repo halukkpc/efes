@@ -1,7 +1,9 @@
 // Efes — temel smoke test.
 // Uygulamanın kurulduğunu ve alt navigasyonun üç sekmesinin göründüğünü doğrular.
-// PricesPage artık sl<PricesBloc>() çözdüğü için test DI'ı in-memory DB +
-// sahte repository ile kurar (gerçek network/timer'a girmez).
+// PricesPage/PortfolioPage artık sl'den Bloc çözüyor; test DI'ı in-memory DB +
+// sahte repository ile kurar. PortfolioBloc gerçek drift STREAM'ine abone olunca
+// teardown'da drift'in cleanup timer'ı FakeAsync'te asılı kalıyor; bu yüzden
+// smoke test'te stub'lanır (portföy mantığı portfolio_bloc_test'te doğrulanıyor).
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,9 +12,24 @@ import 'package:efes/app.dart';
 import 'package:efes/core/constants/app_strings.dart';
 import 'package:efes/core/database/database.dart';
 import 'package:efes/core/di/service_locator.dart';
+import 'package:efes/features/portfolio/bloc/portfolio_bloc.dart';
 import 'package:efes/features/prices/bloc/prices_bloc.dart';
 
 import 'helpers/fake_price_repository.dart';
+
+/// Drift stream'lerine abone olmayan PortfolioBloc — smoke test'te timer sızıntısını
+/// önler. Tüm event'leri yutar, bloc PortfolioInitial'da kalır (skeleton render).
+class _StubPortfolioBloc extends PortfolioBloc {
+  _StubPortfolioBloc(AppDatabase db)
+      : super(
+          assetsDao: db.assetsDao,
+          portfolioItemsDao: db.portfolioItemsDao,
+          priceQuotesDao: db.priceQuotesDao,
+        );
+
+  @override
+  void add(PortfolioEvent event) {}
+}
 
 void main() {
   late AppDatabase db;
@@ -26,6 +43,7 @@ void main() {
     sl.registerFactory<PricesBloc>(
       () => PricesBloc(FakePriceRepository(db.priceQuotesDao), db.assetsDao),
     );
+    sl.registerFactory<PortfolioBloc>(() => _StubPortfolioBloc(db));
   });
 
   tearDown(() async {

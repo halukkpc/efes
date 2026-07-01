@@ -2,17 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/database/database.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/number_format.dart';
-import '../../../../shared/mock/mock_data.dart';
+import '../../../../shared/mock/asset_category.dart';
 import '../../../../shared/widgets/asset_icon.dart';
 import '../../../../shared/widgets/change_pill.dart';
 
 /// Portföy kalem satırı — 36×36 ikon + isim/maliyet + anlık değer + P&L çipi.
+///
+/// [quote] null olabilir (fiyat henüz gelmemiş) → satış fiyatı 0 kabul edilir.
+/// Döviz sembolü DB'de ayrı alan olmadığından currency `unit`'inden alınır.
 class PortfolioItemRow extends StatelessWidget {
-  final MockAsset asset;
-  final MockPriceQuote quote;
-  final MockPortfolioItem item;
+  final Asset asset;
+  final PriceQuote? quote;
+  final PortfolioItem item;
 
   const PortfolioItemRow({
     super.key,
@@ -26,10 +30,13 @@ class PortfolioItemRow extends StatelessWidget {
     final colors = context.appColors;
     final scheme = Theme.of(context).colorScheme;
 
-    final currentValue = item.amount * quote.sell;
+    final sell = quote?.sell ?? 0.0;
+    final currentValue = item.amount * sell;
     final costBasis = item.amount * item.avgCostTry;
     final profit = currentValue - costBasis;
     final profitPercent = costBasis > 0 ? (profit / costBasis * 100) : 0.0;
+    final currencySymbol =
+        asset.category == AssetCategory.currency ? asset.unit : '';
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -40,7 +47,7 @@ class PortfolioItemRow extends StatelessWidget {
         children: [
           AssetIcon(
             category: asset.category,
-            currencySymbol: asset.currencySymbol ?? '',
+            currencySymbol: currencySymbol,
             size: 36,
           ),
           const SizedBox(width: AppSpacing.s3),

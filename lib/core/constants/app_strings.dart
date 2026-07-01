@@ -38,7 +38,11 @@ class AppStrings {
       'Portföy'; // tabPortfolio ile aynı değer, farklı bağlam
   static const portfolioTotalValue = 'Toplam Portföy Değeri';
   static const portfolioTotalCost = 'Toplam maliyet';
-  static const portfolioToday = 'Bugün';
+  static const portfolioToday = 'Bugün'; // (kullanılmıyor — bkz. portfolioProfitLoss)
+  // "Bugün" günlük değişimi ima ediyordu; API önceki gün kapanışı vermediğinden
+  // gösterilen değer toplam kâr/zarar. Dürüst etiket:
+  static const portfolioProfitLoss = 'Kâr/Zarar';
+  static const portfolioErrorTitle = 'Portföy yüklenemedi';
   static const portfolioMyAssets = 'VARLIKLARIM';
   static const portfolioAverageCostPrefix = 'ort.';
   static const emptyPortfolioTitle = 'Portföyün boş';

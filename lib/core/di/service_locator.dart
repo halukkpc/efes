@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/portfolio/bloc/portfolio_bloc.dart';
 import '../../features/prices/bloc/prices_bloc.dart';
 import '../../features/prices/data/price_repository.dart';
 import '../database/database.dart';
@@ -41,8 +42,15 @@ Future<void> setupLocator() async {
     dispose: (repo) => repo.dispose(),
   );
 
-  // e) Bloc — factory (her ihtiyaçta yeni instance); bağımlılıklar constructor'dan.
+  // e) Bloc'lar — factory (her ihtiyaçta yeni instance); bağımlılıklar constructor'dan.
   sl.registerFactory<PricesBloc>(
     () => PricesBloc(sl<PriceRepository>(), sl<AssetsDao>()),
+  );
+  sl.registerFactory<PortfolioBloc>(
+    () => PortfolioBloc(
+      assetsDao: sl<AssetsDao>(),
+      portfolioItemsDao: sl<PortfolioItemsDao>(),
+      priceQuotesDao: sl<PriceQuotesDao>(),
+    ),
   );
 }
