@@ -12,6 +12,7 @@ import 'package:efes/app.dart';
 import 'package:efes/core/constants/app_strings.dart';
 import 'package:efes/core/database/database.dart';
 import 'package:efes/core/di/service_locator.dart';
+import 'package:efes/features/converter/bloc/converter_bloc.dart';
 import 'package:efes/features/portfolio/bloc/portfolio_bloc.dart';
 import 'package:efes/features/prices/bloc/prices_bloc.dart';
 
@@ -21,14 +22,25 @@ import 'helpers/fake_price_repository.dart';
 /// önler. Tüm event'leri yutar, bloc PortfolioInitial'da kalır (skeleton render).
 class _StubPortfolioBloc extends PortfolioBloc {
   _StubPortfolioBloc(AppDatabase db)
-      : super(
-          assetsDao: db.assetsDao,
-          portfolioItemsDao: db.portfolioItemsDao,
-          priceQuotesDao: db.priceQuotesDao,
-        );
+    : super(
+        assetsDao: db.assetsDao,
+        portfolioItemsDao: db.portfolioItemsDao,
+        priceQuotesDao: db.priceQuotesDao,
+      );
 
   @override
   void add(PortfolioEvent event) {}
+}
+
+/// Aynı gerekçeyle stub'lanan ConverterBloc — drift stream aboneliği yok,
+/// ConverterInitial'da kalır (loader render). Converter mantığı
+/// converter_bloc_test'te doğrulanıyor.
+class _StubConverterBloc extends ConverterBloc {
+  _StubConverterBloc(AppDatabase db)
+    : super(assetsDao: db.assetsDao, priceQuotesDao: db.priceQuotesDao);
+
+  @override
+  void add(ConverterEvent event) {}
 }
 
 void main() {
@@ -44,6 +56,7 @@ void main() {
       () => PricesBloc(FakePriceRepository(db.priceQuotesDao), db.assetsDao),
     );
     sl.registerFactory<PortfolioBloc>(() => _StubPortfolioBloc(db));
+    sl.registerFactory<ConverterBloc>(() => _StubConverterBloc(db));
   });
 
   tearDown(() async {

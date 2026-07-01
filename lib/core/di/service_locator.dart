@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/converter/bloc/converter_bloc.dart';
 import '../../features/portfolio/bloc/portfolio_bloc.dart';
 import '../../features/prices/bloc/prices_bloc.dart';
 import '../../features/prices/data/price_repository.dart';
@@ -50,6 +51,12 @@ Future<void> setupLocator() async {
     () => PortfolioBloc(
       assetsDao: sl<AssetsDao>(),
       portfolioItemsDao: sl<PortfolioItemsDao>(),
+      priceQuotesDao: sl<PriceQuotesDao>(),
+    ),
+  );
+  sl.registerFactory<ConverterBloc>(
+    () => ConverterBloc(
+      assetsDao: sl<AssetsDao>(),
       priceQuotesDao: sl<PriceQuotesDao>(),
     ),
   );

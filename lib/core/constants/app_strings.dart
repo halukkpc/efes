@@ -71,4 +71,9 @@ class AppStrings {
   static const converterToLabel = 'Türk Lirası';
   static const converterUnitGram = 'gram';
   static const converterUnitTry = '₺ TRY';
+  // Çevirici — etkileşimli (Parça 8)
+  static const converterAmountFieldLabel = 'Miktar';
+  static const converterResultFieldLabel = 'Karşılığı';
+  static const converterSelectAssetTitle = 'Varlık Seç';
+  static const converterEmptyResult = '—';
 }
