@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/database/database.dart';
@@ -36,6 +38,9 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     on<PortfolioSubscriptionRequested>(_onSubscriptionRequested);
     on<_PortfolioDataChanged>(_onDataChanged);
     on<_PortfolioFailed>(_onFailed);
+    on<PortfolioItemAdded>(_onItemAdded);
+    on<PortfolioItemUpdated>(_onItemUpdated);
+    on<PortfolioItemDeleted>(_onItemDeleted);
   }
 
   Future<void> _onSubscriptionRequested(
@@ -53,20 +58,14 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     await _itemsSub?.cancel();
     await _pricesSub?.cancel();
 
-    _itemsSub = _portfolioItemsDao.watchAll().listen(
-      (items) {
-        _latestItems = items;
-        add(const _PortfolioDataChanged());
-      },
-      onError: (Object e) => add(_PortfolioFailed(e.toString())),
-    );
-    _pricesSub = _priceQuotesDao.watchAll().listen(
-      (prices) {
-        _latestPrices = prices;
-        add(const _PortfolioDataChanged());
-      },
-      onError: (Object e) => add(_PortfolioFailed(e.toString())),
-    );
+    _itemsSub = _portfolioItemsDao.watchAll().listen((items) {
+      _latestItems = items;
+      add(const _PortfolioDataChanged());
+    }, onError: (Object e) => add(_PortfolioFailed(e.toString())));
+    _pricesSub = _priceQuotesDao.watchAll().listen((prices) {
+      _latestPrices = prices;
+      add(const _PortfolioDataChanged());
+    }, onError: (Object e) => add(_PortfolioFailed(e.toString())));
   }
 
   void _onDataChanged(
@@ -82,6 +81,59 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
 
   void _onFailed(_PortfolioFailed event, Emitter<PortfolioState> emit) {
     emit(PortfolioError(message: event.message));
+  }
+
+  // --- CRUD ---
+  // Üçü de yalnızca DB'ye yazar; emit ETMEZ. Drift watchAll() stream'i
+  // _PortfolioDataChanged'i tetikler → _recalculate yeni PortfolioLoaded üretir
+  // (gereksiz loading-flash yok). Hata: yut + logla, Loaded state korunur
+  // (tek bir başarısız yazma için tüm portföy listesini kaybetme).
+
+  Future<void> _onItemAdded(
+    PortfolioItemAdded event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    try {
+      await _portfolioItemsDao.insertItem(
+        PortfolioItemsCompanion.insert(
+          assetId: event.assetId,
+          amount: event.amount,
+          avgCostTry: event.avgCostTry,
+          addedAt: DateTime.now(),
+        ),
+      );
+    } catch (e) {
+      debugPrint('[PortfolioBloc] insert başarısız: $e');
+    }
+  }
+
+  Future<void> _onItemUpdated(
+    PortfolioItemUpdated event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    try {
+      // Kısmi companion: assetId/addedAt absent → dokunulmaz.
+      await _portfolioItemsDao.updateItem(
+        PortfolioItemsCompanion(
+          id: Value(event.id),
+          amount: Value(event.amount),
+          avgCostTry: Value(event.avgCostTry),
+        ),
+      );
+    } catch (e) {
+      debugPrint('[PortfolioBloc] update başarısız: $e');
+    }
+  }
+
+  Future<void> _onItemDeleted(
+    PortfolioItemDeleted event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    try {
+      await _portfolioItemsDao.deleteItem(event.id);
+    } catch (e) {
+      debugPrint('[PortfolioBloc] delete başarısız: $e');
+    }
   }
 
   PortfolioLoaded _recalculate(

@@ -7,7 +7,10 @@ import '../../../../core/theme/app_theme.dart';
 
 /// Portföy boş durum ekranı — ilk varlık ekleme davetiyesi.
 class EmptyPortfolioView extends StatelessWidget {
-  const EmptyPortfolioView({super.key});
+  /// CTA butonuna basınca çağrılır (AddSheet açar). null ise buton pasif.
+  final VoidCallback? onAddPressed;
+
+  const EmptyPortfolioView({super.key, this.onAddPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +62,7 @@ class EmptyPortfolioView extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {},
+                onPressed: onAddPressed,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: colors.accent,
                   foregroundColor: scheme.onPrimary,

@@ -18,11 +18,17 @@ class PortfolioItemRow extends StatelessWidget {
   final PriceQuote? quote;
   final PortfolioItem item;
 
+  /// Dokunma → düzenle, uzun basma → sil (SnackBar + Geri Al).
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
   const PortfolioItemRow({
     super.key,
     required this.asset,
     required this.quote,
     required this.item,
+    this.onTap,
+    this.onLongPress,
   });
 
   @override
@@ -35,61 +41,66 @@ class PortfolioItemRow extends StatelessWidget {
     final costBasis = item.amount * item.avgCostTry;
     final profit = currentValue - costBasis;
     final profitPercent = costBasis > 0 ? (profit / costBasis * 100) : 0.0;
-    final currencySymbol =
-        asset.category == AssetCategory.currency ? asset.unit : '';
+    final currencySymbol = asset.category == AssetCategory.currency
+        ? asset.unit
+        : '';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: 15,
-        horizontal: AppSpacing.s4,
-      ),
-      child: Row(
-        children: [
-          AssetIcon(
-            category: asset.category,
-            currencySymbol: currencySymbol,
-            size: 36,
-          ),
-          const SizedBox(width: AppSpacing.s3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return InkWell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          vertical: 15,
+          horizontal: AppSpacing.s4,
+        ),
+        child: Row(
+          children: [
+            AssetIcon(
+              category: asset.category,
+              currencySymbol: currencySymbol,
+              size: 36,
+            ),
+            const SizedBox(width: AppSpacing.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    asset.name,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${formatAmount(item.amount)} ${asset.unit}'
+                    ' · ${AppStrings.portfolioAverageCostPrefix} ${formatTRY(item.avgCostTry)}',
+                    style: GoogleFonts.jetBrainsMono(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: colors.textSecondary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s2),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  asset.name,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurface,
-                  ),
+                  formatTRY(currentValue),
+                  style: AppTypography.rowPrice(scheme.onSurface),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '${formatAmount(item.amount)} ${asset.unit}'
-                  ' · ${AppStrings.portfolioAverageCostPrefix} ${formatTRY(item.avgCostTry)}',
-                  style: GoogleFonts.jetBrainsMono(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: colors.textSecondary,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
+                const SizedBox(height: 4),
+                ChangePill(percent: profitPercent, dense: true),
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.s2),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                formatTRY(currentValue),
-                style: AppTypography.rowPrice(scheme.onSurface),
-              ),
-              const SizedBox(height: 4),
-              ChangePill(percent: profitPercent, dense: true),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

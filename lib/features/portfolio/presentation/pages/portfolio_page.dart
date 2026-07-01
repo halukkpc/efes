@@ -9,9 +9,60 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../prices/presentation/widgets/price_section_header.dart';
 import '../../../prices/presentation/widgets/price_skeleton_row.dart';
 import '../../bloc/portfolio_bloc.dart';
+import '../widgets/add_portfolio_item_sheet.dart';
+import '../widgets/edit_portfolio_item_sheet.dart';
 import '../widgets/empty_portfolio_view.dart';
 import '../widgets/portfolio_item_row.dart';
 import '../widgets/portfolio_summary_card.dart';
+
+/// AddSheet aç → onSubmit'te PortfolioItemAdded dispatch.
+void _openAddSheet(BuildContext context, List<Asset> assets) {
+  final bloc = context.read<PortfolioBloc>();
+  AddPortfolioItemSheet.show(
+    context,
+    assets: assets,
+    onSubmit: (assetId, amount, cost) => bloc.add(
+      PortfolioItemAdded(assetId: assetId, amount: amount, avgCostTry: cost),
+    ),
+  );
+}
+
+/// EditSheet aç → onSubmit'te PortfolioItemUpdated dispatch (assetId sabit).
+void _openEditSheet(BuildContext context, Asset asset, PortfolioItem item) {
+  final bloc = context.read<PortfolioBloc>();
+  EditPortfolioItemSheet.show(
+    context,
+    asset: asset,
+    item: item,
+    onSubmit: (amount, cost) => bloc.add(
+      PortfolioItemUpdated(id: item.id, amount: amount, avgCostTry: cost),
+    ),
+  );
+}
+
+/// Sil → SnackBar "Kalem silindi · Geri Al". Geri Al: orijinal veriyle yeniden
+/// ekle (yeni autoincrement id + taze addedAt — görsel tutarlılık için yeterli).
+void _deleteWithUndo(BuildContext context, PortfolioItem item) {
+  final bloc = context.read<PortfolioBloc>();
+  final messenger = ScaffoldMessenger.of(context);
+  bloc.add(PortfolioItemDeleted(id: item.id));
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      content: const Text(AppStrings.portfolioItemDeleted),
+      action: SnackBarAction(
+        label: AppStrings.undo,
+        onPressed: () => bloc.add(
+          PortfolioItemAdded(
+            assetId: item.assetId,
+            amount: item.amount,
+            avgCostTry: item.avgCostTry,
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 class PortfolioPage extends StatelessWidget {
   const PortfolioPage({super.key});
@@ -56,8 +107,10 @@ class PortfolioView extends StatelessWidget {
           return switch (state) {
             PortfolioInitial() || PortfolioLoading() => const _LoadingBody(),
             PortfolioError(:final message) => _ErrorBody(message: message),
-            PortfolioLoaded(:final items) when items.isEmpty =>
-              const EmptyPortfolioView(),
+            PortfolioLoaded(:final assets, :final items) when items.isEmpty =>
+              EmptyPortfolioView(
+                onAddPressed: () => _openAddSheet(context, assets),
+              ),
             PortfolioLoaded(
               :final assets,
               :final items,
@@ -75,6 +128,22 @@ class PortfolioView extends StatelessWidget {
                 profitLoss: todayChangeTry,
               ),
           };
+        },
+      ),
+      // FAB yalnız dolu portföyde — boş durumda EmptyView'ın kendi CTA'sı var.
+      floatingActionButton: BlocBuilder<PortfolioBloc, PortfolioState>(
+        builder: (context, state) {
+          if (state is! PortfolioLoaded || state.items.isEmpty) {
+            return const SizedBox.shrink();
+          }
+          final assets = state.assets;
+          return FloatingActionButton(
+            onPressed: () => _openAddSheet(context, assets),
+            backgroundColor: colors.accent,
+            foregroundColor: scheme.onPrimary,
+            tooltip: AppStrings.addPortfolioItemTitle,
+            child: const Icon(AppIcons.add),
+          );
         },
       ),
     );
@@ -111,12 +180,16 @@ class _LoadedBody extends StatelessWidget {
     for (final item in items) {
       final asset = assetById[item.assetId];
       if (asset == null) continue; // seed'de yok — atla (crash yok)
-      if (rows.isNotEmpty) rows.add(Container(height: 1, color: colors.divider));
+      if (rows.isNotEmpty) {
+        rows.add(Container(height: 1, color: colors.divider));
+      }
       rows.add(
         PortfolioItemRow(
           asset: asset,
           quote: priceMap[item.assetId],
           item: item,
+          onTap: () => _openEditSheet(context, asset, item),
+          onLongPress: () => _deleteWithUndo(context, item),
         ),
       );
     }
@@ -200,9 +273,9 @@ class _ErrorBody extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s4),
             FilledButton(
-              onPressed: () => context
-                  .read<PortfolioBloc>()
-                  .add(const PortfolioSubscriptionRequested()),
+              onPressed: () => context.read<PortfolioBloc>().add(
+                const PortfolioSubscriptionRequested(),
+              ),
               child: const Text(AppStrings.pricesErrorRetry),
             ),
           ],
@@ -255,13 +328,13 @@ class _SummarySkeleton extends StatelessWidget {
     final bar = colors.textSecondary.withValues(alpha: 0.14);
 
     Widget block(double w, double h) => Container(
-          width: w,
-          height: h,
-          decoration: BoxDecoration(
-            color: bar,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        );
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: bar,
+        borderRadius: BorderRadius.circular(4),
+      ),
+    );
 
     return Container(
       margin: const EdgeInsets.symmetric(

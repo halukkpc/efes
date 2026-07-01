@@ -32,4 +32,7 @@ class AppIcons {
 
   // EmptyPortfolioView
   static const IconData vault = LucideIcons.wallet; // phosphor: vault
+
+  // Portföy — kalem ekleme (FAB)
+  static const IconData add = LucideIcons.plus; // phosphor: plus
 }

@@ -38,7 +38,8 @@ class AppStrings {
       'Portföy'; // tabPortfolio ile aynı değer, farklı bağlam
   static const portfolioTotalValue = 'Toplam Portföy Değeri';
   static const portfolioTotalCost = 'Toplam maliyet';
-  static const portfolioToday = 'Bugün'; // (kullanılmıyor — bkz. portfolioProfitLoss)
+  static const portfolioToday =
+      'Bugün'; // (kullanılmıyor — bkz. portfolioProfitLoss)
   // "Bugün" günlük değişimi ima ediyordu; API önceki gün kapanışı vermediğinden
   // gösterilen değer toplam kâr/zarar. Dürüst etiket:
   static const portfolioProfitLoss = 'Kâr/Zarar';
@@ -49,6 +50,20 @@ class AppStrings {
   static const emptyPortfolioDescription =
       'İlk varlığını ekle, kâr/zararını anlık takip etmeye başla.';
   static const emptyPortfolioCtaButton = 'İlk Varlığını Ekle';
+
+  // Portföy — CRUD (BottomSheet ekle/düzenle, sil/geri-al)
+  static const addPortfolioItemTitle = 'Varlık Ekle';
+  static const editPortfolioItemTitle = 'Varlığı Düzenle';
+  static const fieldAssetLabel = 'Varlık';
+  static const fieldAmountLabel = 'Miktar';
+  static const fieldAvgCostLabel = 'Ortalama Maliyet (₺)';
+  static const actionSave = 'Kaydet';
+  static const actionCancel = 'İptal';
+  static const validationSelectAsset = 'Varlık seçin';
+  static const validationInvalidAmount = 'Geçerli bir miktar girin';
+  static const validationInvalidCost = 'Geçerli bir maliyet girin';
+  static const portfolioItemDeleted = 'Kalem silindi';
+  static const undo = 'Geri Al';
 
   // Çevirici sayfası
   static const converterAppBarTitle = 'Çevirici';
