@@ -16,6 +16,7 @@ class AppStrings {
   static const sectionGold = 'ALTIN';
   static const sectionCurrency = 'DÖVİZ';
   static const buyLabel = 'Alış';
+  static const sellLabel = 'Satış';
 
   // Fiyatlar — durum metinleri (BLoC state'leri)
   static const liveStatusUpdating = 'Güncelleniyor…';
@@ -64,6 +65,24 @@ class AppStrings {
   static const validationInvalidCost = 'Geçerli bir maliyet girin';
   static const portfolioItemDeleted = 'Kalem silindi';
   static const undo = 'Geri Al';
+
+  // Ayarlar sayfası — bölüm başlıkları zaten büyük harf (Türkçe İ/I için
+  // toUpperCase kullanılmıyor).
+  static const settingsTitle = 'Ayarlar';
+  static const settingsAppearance = 'GÖRÜNÜM';
+  static const themeDark = 'Koyu';
+  static const themeLight = 'Açık';
+  static const themeSystem = 'Sistem';
+  static const settingsData = 'VERİ YENİLEME SIKLIĞI';
+  static const refresh15 = '15 saniye';
+  static const refresh30 = '30 saniye';
+  static const refresh60 = '1 dakika';
+  static const settingsAbout = 'HAKKINDA';
+  static const settingsVersion = 'Sürüm';
+  static const settingsDataSource = 'Veri kaynağı';
+  static const settingsLicenses = 'Açık kaynak lisansları';
+  static const settingsDisclaimer =
+      'Bu uygulama yatırım tavsiyesi vermez; fiyatlar yalnızca bilgilendirme amaçlıdır.';
 
   // Çevirici sayfası
   static const converterAppBarTitle = 'Çevirici';

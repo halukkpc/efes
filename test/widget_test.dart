@@ -12,6 +12,7 @@ import 'package:efes/app.dart';
 import 'package:efes/core/constants/app_strings.dart';
 import 'package:efes/core/database/database.dart';
 import 'package:efes/core/di/service_locator.dart';
+import 'package:efes/core/settings/settings_controller.dart';
 import 'package:efes/features/converter/bloc/converter_bloc.dart';
 import 'package:efes/features/portfolio/bloc/portfolio_bloc.dart';
 import 'package:efes/features/prices/bloc/prices_bloc.dart';
@@ -57,6 +58,7 @@ void main() {
     );
     sl.registerFactory<PortfolioBloc>(() => _StubPortfolioBloc(db));
     sl.registerFactory<ConverterBloc>(() => _StubConverterBloc(db));
+    sl.registerLazySingleton<SettingsController>(() => SettingsController());
   });
 
   tearDown(() async {

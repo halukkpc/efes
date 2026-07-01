@@ -68,7 +68,7 @@ class PortfolioItemRow extends StatelessWidget {
                   Text(
                     asset.name,
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
+                      fontSize: 18,
                       fontWeight: FontWeight.w600,
                       color: scheme.onSurface,
                     ),

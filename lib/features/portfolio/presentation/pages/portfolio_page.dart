@@ -8,6 +8,7 @@ import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../prices/presentation/widgets/price_section_header.dart';
 import '../../../prices/presentation/widgets/price_skeleton_row.dart';
+import '../../../settings/presentation/pages/settings_page.dart';
 import '../../bloc/portfolio_bloc.dart';
 import '../widgets/add_portfolio_item_sheet.dart';
 import '../widgets/edit_portfolio_item_sheet.dart';
@@ -98,7 +99,12 @@ class PortfolioView extends StatelessWidget {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.s4),
-            child: _IconButton(icon: AppIcons.settings, colors: colors),
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+              ),
+              child: _IconButton(icon: AppIcons.settings, colors: colors),
+            ),
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import '../../features/prices/bloc/prices_bloc.dart';
 import '../../features/prices/data/price_repository.dart';
 import '../database/database.dart';
 import '../network/truncgil_api_client.dart';
+import '../settings/settings_controller.dart';
 
 /// Global servis lokatörü.
 final GetIt sl = GetIt.instance;
@@ -16,6 +17,9 @@ final GetIt sl = GetIt.instance;
 /// döndürür, path_provider await'i ilk sorguya kadar drift tarafından ertelenir.
 /// Bu yüzden registerLazySingleton yeterli, main.dart'ta `sl.allReady()` yok.
 Future<void> setupLocator() async {
+  // 0) Ayarlar — bellek içi durum tutucu (tema + yenileme sıklığı).
+  sl.registerLazySingleton<SettingsController>(() => SettingsController());
+
   // a) Veritabanı — lazy singleton, uygulama kapanınca/reset'te kapatılır.
   sl.registerLazySingleton<AppDatabase>(
     () => AppDatabase(AppDatabase.openConnection()),

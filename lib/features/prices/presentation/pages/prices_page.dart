@@ -9,6 +9,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/mock/asset_category.dart';
 import '../../../../shared/widgets/live_status_indicator.dart';
 import '../../../../shared/widgets/stale_banner.dart';
+import '../../../settings/presentation/pages/settings_page.dart';
 import '../../bloc/prices_bloc.dart';
 import '../../data/models/price_with_status.dart';
 import '../widgets/price_row.dart';
@@ -62,7 +63,17 @@ class PricesView extends StatelessWidget {
                 const Spacer(),
                 _AppBarIconButton(icon: AppIcons.search, colors: colors),
                 const SizedBox(width: AppSpacing.s2),
-                _AppBarIconButton(icon: AppIcons.settings, colors: colors),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SettingsPage(),
+                    ),
+                  ),
+                  child: _AppBarIconButton(
+                    icon: AppIcons.settings,
+                    colors: colors,
+                  ),
+                ),
               ],
             ),
           ),
@@ -74,7 +85,8 @@ class PricesView extends StatelessWidget {
             PricesInitial() || PricesLoading() => const _LoadingBody(),
             PricesError(:final message) => _ErrorBody(message: message),
             // Boş liste (ilk açılış, DB henüz dolmadı) = yükleniyor kabul.
-            PricesLoaded(:final prices) when prices.isEmpty => const _LoadingBody(),
+            PricesLoaded(:final prices) when prices.isEmpty =>
+              const _LoadingBody(),
             PricesLoaded(:final prices, :final assets, :final isRefreshing) =>
               _LoadedBody(
                 prices: prices,
@@ -136,10 +148,12 @@ class _LoadedBody extends StatelessWidget {
     final isStale = prices.any((p) => p.isStale);
     final lastUpdate = prices.first.quote.updatedAt;
 
-    final goldAssets =
-        assets.where((a) => a.category == AssetCategory.gold).toList();
-    final currencyAssets =
-        assets.where((a) => a.category == AssetCategory.currency).toList();
+    final goldAssets = assets
+        .where((a) => a.category == AssetCategory.gold)
+        .toList();
+    final currencyAssets = assets
+        .where((a) => a.category == AssetCategory.currency)
+        .toList();
 
     return Column(
       children: [
@@ -149,11 +163,14 @@ class _LoadedBody extends StatelessWidget {
               ? StaleBanner(
                   key: const ValueKey('stale-banner'),
                   lastUpdate: lastUpdate,
-                  onRefresh: () => context
-                      .read<PricesBloc>()
-                      .add(const PricesRefreshRequested()),
+                  onRefresh: () => context.read<PricesBloc>().add(
+                    const PricesRefreshRequested(),
+                  ),
                 )
-              : const SizedBox(key: ValueKey('no-banner'), width: double.infinity),
+              : const SizedBox(
+                  key: ValueKey('no-banner'),
+                  width: double.infinity,
+                ),
         ),
         // Pull-to-refresh sırasında ince şerit — layout zıplamasın diye sabit 2px slot.
         SizedBox(
@@ -264,8 +281,9 @@ class _ErrorBody extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s4),
             FilledButton(
-              onPressed: () =>
-                  context.read<PricesBloc>().add(const PricesRefreshRequested()),
+              onPressed: () => context.read<PricesBloc>().add(
+                const PricesRefreshRequested(),
+              ),
               child: const Text(AppStrings.pricesErrorRetry),
             ),
           ],
