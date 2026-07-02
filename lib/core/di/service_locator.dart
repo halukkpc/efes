@@ -49,7 +49,12 @@ Future<void> setupLocator() async {
 
   // e) Bloc'lar — factory (her ihtiyaçta yeni instance); bağımlılıklar constructor'dan.
   sl.registerFactory<PricesBloc>(
-    () => PricesBloc(sl<PriceRepository>(), sl<AssetsDao>()),
+    () => PricesBloc(
+      sl<PriceRepository>(),
+      sl<AssetsDao>(),
+      // Kaydedilmiş yenileme sıklığı soğuk açılışta da uygulansın.
+      refreshInterval: sl<SettingsController>().refreshInterval,
+    ),
   );
   sl.registerFactory<PortfolioBloc>(
     () => PortfolioBloc(

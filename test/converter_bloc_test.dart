@@ -186,4 +186,24 @@ void main() {
           .having((s) => s.result, 'result', 150.0),
     ],
   );
+
+  blocTest<ConverterBloc, ConverterState>(
+    'TRY seçilebilir — gram_altin→TRY = miktar × gram.sell (1×6000/1=6000)',
+    build: build,
+    act: (bloc) async {
+      await seedPrices();
+      bloc.add(const ConverterSubscriptionRequested());
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      bloc.add(const ConverterToAssetChanged(assetId: ConverterBloc.tryAssetId));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    },
+    expect: () => [
+      isA<ConverterLoading>(),
+      isA<ConverterLoaded>().having((s) => s.result, 'result', 150.0),
+      isA<ConverterLoaded>()
+          .having((s) => s.toAssetId, 'to', ConverterBloc.tryAssetId)
+          .having((s) => s.result, 'result', 6000.0)
+          .having((s) => s.isStale, 'TRY bayatlamaz', false),
+    ],
+  );
 }

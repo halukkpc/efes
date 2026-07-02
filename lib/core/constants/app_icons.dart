@@ -22,6 +22,7 @@ class AppIcons {
   static const IconData search =
       LucideIcons.search; // phosphor: magnifyingGlass
   static const IconData settings = LucideIcons.settings; // phosphor: gearSix
+  static const IconData close = LucideIcons.x; // phosphor: x (arama kapat)
 
   // StaleBanner
   static const IconData staleWarning =
@@ -35,4 +36,7 @@ class AppIcons {
 
   // Portföy — kalem ekleme (FAB)
   static const IconData add = LucideIcons.plus; // phosphor: plus
+
+  // Favori işareti
+  static const IconData star = LucideIcons.star; // phosphor: star
 }

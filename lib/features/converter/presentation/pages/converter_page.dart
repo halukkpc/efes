@@ -197,17 +197,22 @@ class _RateLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
 
-    final fromQ = state.priceMap[from.id];
-    final toQ = state.priceMap[to.id];
-    if (fromQ == null || toQ == null || toQ.sell == 0) {
+    double? sellOf(String id) =>
+        id == ConverterBloc.tryAssetId ? 1.0 : state.priceMap[id]?.sell;
+
+    final fromSell = sellOf(from.id);
+    final toSell = sellOf(to.id);
+    if (fromSell == null || toSell == null || toSell == 0) {
       return const SizedBox.shrink();
     }
 
-    final rate = fromQ.sell / toQ.sell;
-    final time = _timeFmt.format(fromQ.updatedAt);
+    final rate = fromSell / toSell;
+    final ts =
+        state.priceMap[from.id]?.updatedAt ?? state.priceMap[to.id]?.updatedAt;
+    final timeSuffix = ts != null ? ' · ${_timeFmt.format(ts)}' : '';
 
     return Text(
-      '1 ${from.shortName} = ${formatAmount(rate)} ${to.shortName} · $time',
+      '1 ${from.shortName} = ${formatAmount(rate)} ${to.shortName}$timeSuffix',
       style: AppTypography.caption(
         colors.textSecondary,
       ).copyWith(fontWeight: FontWeight.w500),

@@ -68,10 +68,15 @@ void main() {
 
   testWidgets('App builds and shows the three navigation tabs', (tester) async {
     await tester.pumpWidget(const EfesApp());
-    await tester.pump(const Duration(milliseconds: 50)); // assets getAll akışı
+    // Açılış ekranı ~1.8 sn sonra RootShell'e geçer — zamanı ilerlet.
+    await tester.pump(const Duration(seconds: 2)); // splash timer ateşlenir
+    await tester.pump(const Duration(milliseconds: 500)); // route geçişi
+    await tester.pump(const Duration(milliseconds: 100)); // assets getAll akışı
 
     expect(find.text(AppStrings.tabPrices), findsWidgets);
     expect(find.text(AppStrings.tabPortfolio), findsWidgets);
     expect(find.text(AppStrings.tabConverter), findsWidgets);
+    // Marka şeridi her sekmede görünür.
+    expect(find.text(AppStrings.brandName), findsWidgets);
   });
 }

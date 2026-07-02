@@ -25,21 +25,21 @@ void main() {
   // ---------------------------------------------------------------------------
 
   group('AssetsDao', () {
-    test('8 asset seed edilebiliyor (ONS yok)', () async {
+    test('9 asset seed edilebiliyor (ONS dahil)', () async {
       await db.assetsDao.seedIfEmpty(kSeedAssets);
       final all = await db.assetsDao.getAll();
 
-      expect(all.length, 8);
-      expect(all.map((a) => a.id), containsAll(['gram_altin', 'usd_try', 'gbp_try']));
-      expect(all.any((a) => a.id == 'ons'), isFalse);
-      expect(all.first.id, 'gram_altin'); // sortOrder 0
+      expect(all.length, 9);
+      expect(all.map((a) => a.id), containsAll(['gram_altin', 'usd_try', 'ons']));
+      expect(all.any((a) => a.id == 'ons'), isTrue);
+      expect(all.first.id, 'gram_altin'); // sortOrder 0, favori yok
     });
 
     test('seedIfEmpty idempotent — ikinci çağrı duplikasyon yaratmaz', () async {
       await db.assetsDao.seedIfEmpty(kSeedAssets);
       await db.assetsDao.seedIfEmpty(kSeedAssets);
       final all = await db.assetsDao.getAll();
-      expect(all.length, 8);
+      expect(all.length, 9);
     });
 
     test('category TypeConverter doğru çalışıyor', () async {
@@ -106,7 +106,7 @@ void main() {
       expect(quotes.first.sell, 46.82); // güncel değer
     });
 
-    test('upsertAll 8 asset için batch çalışıyor', () async {
+    test('upsertAll 9 asset için batch çalışıyor', () async {
       final quotes = kSeedAssets
           .map(
             (a) => PriceQuotesCompanion.insert(
@@ -121,7 +121,7 @@ void main() {
           .toList();
       await db.priceQuotesDao.upsertAll(quotes);
       final all = await db.priceQuotesDao.watchAll().first;
-      expect(all.length, 8);
+      expect(all.length, 9);
     });
 
     test('watchByAssetId belirli varlığı izliyor', () async {

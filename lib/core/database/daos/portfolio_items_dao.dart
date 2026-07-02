@@ -8,9 +8,9 @@ class PortfolioItemsDao extends DatabaseAccessor<AppDatabase>
   Future<int> insertItem(PortfolioItemsCompanion item) =>
       into(portfolioItems).insert(item);
 
-  Future<void> updateItem(PortfolioItemsCompanion item) =>
-      (update(portfolioItems)..where((p) => p.id.equals(item.id.value)))
-          .write(item);
+  Future<void> updateItem(PortfolioItemsCompanion item) => (update(
+    portfolioItems,
+  )..where((p) => p.id.equals(item.id.value))).write(item);
 
   Future<void> deleteItem(int id) =>
       (delete(portfolioItems)..where((p) => p.id.equals(id))).go();

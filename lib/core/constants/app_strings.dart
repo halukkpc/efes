@@ -4,6 +4,7 @@ class AppStrings {
   AppStrings._();
 
   static const appTitle = 'Efes';
+  static const brandName = 'EFES KUYUMCULUK';
 
   // Alt navigasyon sekmeleri
   static const tabPrices = 'Fiyatlar';
@@ -17,6 +18,8 @@ class AppStrings {
   static const sectionCurrency = 'DÖVİZ';
   static const buyLabel = 'Alış';
   static const sellLabel = 'Satış';
+  static const searchHint = 'Varlık ara';
+  static const pricesNoResults = 'Sonuç bulunamadı';
 
   // Fiyatlar — durum metinleri (BLoC state'leri)
   static const liveStatusUpdating = 'Güncelleniyor…';
@@ -80,9 +83,19 @@ class AppStrings {
   static const settingsAbout = 'HAKKINDA';
   static const settingsVersion = 'Sürüm';
   static const settingsDataSource = 'Veri kaynağı';
+  static const settingsPrivacy = 'Gizlilik';
   static const settingsLicenses = 'Açık kaynak lisansları';
   static const settingsDisclaimer =
       'Bu uygulama yatırım tavsiyesi vermez; fiyatlar yalnızca bilgilendirme amaçlıdır.';
+
+  // Gizlilik sayfası
+  static const privacyTitle = 'Gizlilik';
+  static const privacyBody =
+      'Efes hiçbir kişisel veri toplamaz. Portföyün yalnızca bu cihazda, '
+      'yerel veritabanında saklanır; hiçbir sunucuya gönderilmez.\n\n'
+      'Fiyat verileri Truncgil (finance.truncgil.com) genel API\'sinden '
+      'alınır. Uygulama hesap/giriş gerektirmez, reklam veya takip içermez.\n\n'
+      'Ayarların (tema, yenileme sıklığı) cihazında yerel olarak tutulur.';
 
   // Çevirici sayfası
   static const converterAppBarTitle = 'Çevirici';
@@ -90,6 +103,9 @@ class AppStrings {
   static const converterToLabel = 'Türk Lirası';
   static const converterUnitGram = 'gram';
   static const converterUnitTry = '₺ TRY';
+  // Çeviride seçilebilir TRY (sentetik varlık — DB'de yok, pivot=1.0).
+  static const converterTryName = 'Türk Lirası';
+  static const converterTryShort = 'TRY';
   // Çevirici — etkileşimli (Parça 8)
   static const converterAmountFieldLabel = 'Miktar';
   static const converterResultFieldLabel = 'Karşılığı';

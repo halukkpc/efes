@@ -21,16 +21,39 @@ part 'prices_state.dart';
 class PricesBloc extends Bloc<PricesEvent, PricesState> {
   final PriceRepository _repository;
   final AssetsDao _assetsDao;
+
+  /// Arka plan tazeleme aralığı — açılışta ayarlardan gelir (kalıcı seçim
+  /// soğuk açılışta da uygulansın). Oturum içi değişimi SettingsPage doğrudan
+  /// repository.startAutoRefresh ile canlı yapar.
+  final Duration _refreshInterval;
+
   StreamSubscription<List<PriceWithStatus>>? _pricesSub;
 
   /// Varlık metadata'sı — bir kez yüklenir, her PricesLoaded'a taşınır.
   List<Asset> _assets = const [];
 
-  PricesBloc(this._repository, this._assetsDao)
-      : super(const PricesInitial()) {
+  PricesBloc(
+    this._repository,
+    this._assetsDao, {
+    this._refreshInterval = const Duration(seconds: 15),
+  }) : super(const PricesInitial()) {
     on<PricesSubscriptionRequested>(_onSubscriptionRequested);
     on<PricesRefreshRequested>(_onRefreshRequested);
+    on<PricesFavoriteToggled>(_onFavoriteToggled);
     on<_PricesUpdated>(_onUpdated);
+  }
+
+  Future<void> _onFavoriteToggled(
+    PricesFavoriteToggled event,
+    Emitter<PricesState> emit,
+  ) async {
+    final idx = _assets.indexWhere((a) => a.id == event.assetId);
+    if (idx == -1) return;
+    await _assetsDao.setFavorite(event.assetId, !_assets[idx].isFavorite);
+    // Yeniden oku — hem güncel isFavorite hem yeni sıralama (favoriler üstte).
+    _assets = await _assetsDao.getAll();
+    final s = state;
+    if (s is PricesLoaded) emit(s.copyWith(assets: _assets));
   }
 
   Future<void> _onSubscriptionRequested(
@@ -39,11 +62,11 @@ class PricesBloc extends Bloc<PricesEvent, PricesState> {
   ) async {
     emit(const PricesLoading());
     _assets = await _assetsDao.getAll();
-    _repository.startAutoRefresh();
+    _repository.startAutoRefresh(interval: _refreshInterval);
     await _pricesSub?.cancel();
     _pricesSub = _repository.watchPrices().listen(
-          (prices) => add(_PricesUpdated(prices)),
-        );
+      (prices) => add(_PricesUpdated(prices)),
+    );
   }
 
   void _onUpdated(_PricesUpdated event, Emitter<PricesState> emit) {

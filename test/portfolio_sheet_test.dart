@@ -20,6 +20,7 @@ const _assets = <Asset>[
     category: AssetCategory.gold,
     unit: 'gram',
     sortOrder: 0,
+    isFavorite: false,
   ),
   Asset(
     id: 'usd_try',
@@ -28,6 +29,7 @@ const _assets = <Asset>[
     category: AssetCategory.currency,
     unit: r'$',
     sortOrder: 1,
+    isFavorite: false,
   ),
 ];
 

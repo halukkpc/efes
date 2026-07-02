@@ -10,6 +10,9 @@ import '../../../shared/mock/price_direction.dart';
 import 'models/price_with_status.dart';
 import 'models/refresh_result.dart';
 
+/// Bir troy ons = 31.1035 gram — ONS altını gram fiyatından türetilirken.
+const _kGramsPerOunce = 31.1035;
+
 /// DB ile API arasındaki stale-while-revalidate köprüsü.
 ///
 /// - **DB = kaynak of truth.** UI [watchPrices]'ı dinler; API arka planda
@@ -104,7 +107,9 @@ class PriceRepository {
         if (assetId == null) {
           // Mapping'de karşılığı yok (ör. ONS) — crash etme, atla.
           if (kDebugMode) {
-            debugPrint('PriceRepository: eşlenmemiş API key atlandı → ${entry.key}');
+            debugPrint(
+              'PriceRepository: eşlenmemiş API key atlandı → ${entry.key}',
+            );
           }
           continue;
         }
@@ -116,6 +121,21 @@ class PriceRepository {
             sell: q.selling,
             changePercent: q.change,
             changeDirection: _directionOf(q.change),
+            updatedAt: response.meta.updateDate,
+          ),
+        );
+      }
+
+      // ONS altını API'de 0 geliyor → gram altından türet (1 ons = 31.1035 g).
+      final gra = response.rates['GRA'];
+      if (gra != null && gra.selling > 0) {
+        companions.add(
+          PriceQuotesCompanion.insert(
+            assetId: 'ons',
+            buy: gra.buying * _kGramsPerOunce,
+            sell: gra.selling * _kGramsPerOunce,
+            changePercent: gra.change,
+            changeDirection: _directionOf(gra.change),
             updatedAt: response.meta.updateDate,
           ),
         );

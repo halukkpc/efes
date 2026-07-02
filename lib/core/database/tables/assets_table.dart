@@ -9,6 +9,7 @@ class Assets extends Table {
   TextColumn get category => text().map(const AssetCategoryConverter())();
   TextColumn get unit => text()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};

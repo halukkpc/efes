@@ -25,7 +25,21 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      // v2: Assets.isFavorite eklendi.
+      if (from < 2) {
+        await m.addColumn(assets, assets.isFavorite);
+      }
+      // v3: ONS altını (fiyatı gram'dan türetilir) — mevcut kurulumlara ekle.
+      if (from < 3) {
+        await into(assets).insert(kOnsAsset, mode: InsertMode.insertOrIgnore);
+      }
+    },
+  );
 
   /// Fiziksel SQLite bağlantısı — arka plan izolate'ında çalışır.
   /// get_it kaydı: getIt.registerSingleton(AppDatabase(AppDatabase.openConnection()))

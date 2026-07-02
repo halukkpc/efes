@@ -14,7 +14,7 @@ class PriceQuotesDao extends DatabaseAccessor<AppDatabase>
 
   Stream<List<PriceQuote>> watchAll() => select(priceQuotes).watch();
 
-  Stream<PriceQuote?> watchByAssetId(String assetId) =>
-      (select(priceQuotes)..where((q) => q.assetId.equals(assetId)))
-          .watchSingleOrNull();
+  Stream<PriceQuote?> watchByAssetId(String assetId) => (select(
+    priceQuotes,
+  )..where((q) => q.assetId.equals(assetId))).watchSingleOrNull();
 }

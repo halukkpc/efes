@@ -4,7 +4,7 @@ import 'core/constants/app_strings.dart';
 import 'core/di/service_locator.dart';
 import 'core/settings/settings_controller.dart';
 import 'core/theme/app_theme.dart';
-import 'root_shell.dart';
+import 'splash_screen.dart';
 
 /// Uygulama kökü. Koyu tema sabit (themeMode.dark).
 /// Not: Tasarım Material 2 varsayıyordu; Flutter 3.44'te useMaterial3 deprecate
@@ -25,7 +25,7 @@ class EfesApp extends StatelessWidget {
         darkTheme: AppTheme.dark(),
         themeMode: settings.themeMode,
         locale: const Locale('tr', 'TR'),
-        home: const RootShell(),
+        home: const SplashScreen(),
       ),
     );
   }

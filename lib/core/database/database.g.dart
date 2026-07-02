@@ -67,6 +67,21 @@ class $AssetsTable extends Assets with TableInfo<$AssetsTable, Asset> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _isFavoriteMeta = const VerificationMeta(
+    'isFavorite',
+  );
+  @override
+  late final GeneratedColumn<bool> isFavorite = GeneratedColumn<bool>(
+    'is_favorite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_favorite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -75,6 +90,7 @@ class $AssetsTable extends Assets with TableInfo<$AssetsTable, Asset> {
     category,
     unit,
     sortOrder,
+    isFavorite,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -123,6 +139,12 @@ class $AssetsTable extends Assets with TableInfo<$AssetsTable, Asset> {
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('is_favorite')) {
+      context.handle(
+        _isFavoriteMeta,
+        isFavorite.isAcceptableOrUnknown(data['is_favorite']!, _isFavoriteMeta),
+      );
+    }
     return context;
   }
 
@@ -158,6 +180,10 @@ class $AssetsTable extends Assets with TableInfo<$AssetsTable, Asset> {
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      isFavorite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_favorite'],
+      )!,
     );
   }
 
@@ -177,6 +203,7 @@ class Asset extends DataClass implements Insertable<Asset> {
   final AssetCategory category;
   final String unit;
   final int sortOrder;
+  final bool isFavorite;
   const Asset({
     required this.id,
     required this.name,
@@ -184,6 +211,7 @@ class Asset extends DataClass implements Insertable<Asset> {
     required this.category,
     required this.unit,
     required this.sortOrder,
+    required this.isFavorite,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -198,6 +226,7 @@ class Asset extends DataClass implements Insertable<Asset> {
     }
     map['unit'] = Variable<String>(unit);
     map['sort_order'] = Variable<int>(sortOrder);
+    map['is_favorite'] = Variable<bool>(isFavorite);
     return map;
   }
 
@@ -209,6 +238,7 @@ class Asset extends DataClass implements Insertable<Asset> {
       category: Value(category),
       unit: Value(unit),
       sortOrder: Value(sortOrder),
+      isFavorite: Value(isFavorite),
     );
   }
 
@@ -224,6 +254,7 @@ class Asset extends DataClass implements Insertable<Asset> {
       category: serializer.fromJson<AssetCategory>(json['category']),
       unit: serializer.fromJson<String>(json['unit']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      isFavorite: serializer.fromJson<bool>(json['isFavorite']),
     );
   }
   @override
@@ -236,6 +267,7 @@ class Asset extends DataClass implements Insertable<Asset> {
       'category': serializer.toJson<AssetCategory>(category),
       'unit': serializer.toJson<String>(unit),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'isFavorite': serializer.toJson<bool>(isFavorite),
     };
   }
 
@@ -246,6 +278,7 @@ class Asset extends DataClass implements Insertable<Asset> {
     AssetCategory? category,
     String? unit,
     int? sortOrder,
+    bool? isFavorite,
   }) => Asset(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -253,6 +286,7 @@ class Asset extends DataClass implements Insertable<Asset> {
     category: category ?? this.category,
     unit: unit ?? this.unit,
     sortOrder: sortOrder ?? this.sortOrder,
+    isFavorite: isFavorite ?? this.isFavorite,
   );
   Asset copyWithCompanion(AssetsCompanion data) {
     return Asset(
@@ -262,6 +296,9 @@ class Asset extends DataClass implements Insertable<Asset> {
       category: data.category.present ? data.category.value : this.category,
       unit: data.unit.present ? data.unit.value : this.unit,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      isFavorite: data.isFavorite.present
+          ? data.isFavorite.value
+          : this.isFavorite,
     );
   }
 
@@ -273,14 +310,15 @@ class Asset extends DataClass implements Insertable<Asset> {
           ..write('shortName: $shortName, ')
           ..write('category: $category, ')
           ..write('unit: $unit, ')
-          ..write('sortOrder: $sortOrder')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('isFavorite: $isFavorite')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, name, shortName, category, unit, sortOrder);
+      Object.hash(id, name, shortName, category, unit, sortOrder, isFavorite);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -290,7 +328,8 @@ class Asset extends DataClass implements Insertable<Asset> {
           other.shortName == this.shortName &&
           other.category == this.category &&
           other.unit == this.unit &&
-          other.sortOrder == this.sortOrder);
+          other.sortOrder == this.sortOrder &&
+          other.isFavorite == this.isFavorite);
 }
 
 class AssetsCompanion extends UpdateCompanion<Asset> {
@@ -300,6 +339,7 @@ class AssetsCompanion extends UpdateCompanion<Asset> {
   final Value<AssetCategory> category;
   final Value<String> unit;
   final Value<int> sortOrder;
+  final Value<bool> isFavorite;
   final Value<int> rowid;
   const AssetsCompanion({
     this.id = const Value.absent(),
@@ -308,6 +348,7 @@ class AssetsCompanion extends UpdateCompanion<Asset> {
     this.category = const Value.absent(),
     this.unit = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.isFavorite = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AssetsCompanion.insert({
@@ -317,6 +358,7 @@ class AssetsCompanion extends UpdateCompanion<Asset> {
     required AssetCategory category,
     required String unit,
     this.sortOrder = const Value.absent(),
+    this.isFavorite = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -330,6 +372,7 @@ class AssetsCompanion extends UpdateCompanion<Asset> {
     Expression<String>? category,
     Expression<String>? unit,
     Expression<int>? sortOrder,
+    Expression<bool>? isFavorite,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -339,6 +382,7 @@ class AssetsCompanion extends UpdateCompanion<Asset> {
       if (category != null) 'category': category,
       if (unit != null) 'unit': unit,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (isFavorite != null) 'is_favorite': isFavorite,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -350,6 +394,7 @@ class AssetsCompanion extends UpdateCompanion<Asset> {
     Value<AssetCategory>? category,
     Value<String>? unit,
     Value<int>? sortOrder,
+    Value<bool>? isFavorite,
     Value<int>? rowid,
   }) {
     return AssetsCompanion(
@@ -359,6 +404,7 @@ class AssetsCompanion extends UpdateCompanion<Asset> {
       category: category ?? this.category,
       unit: unit ?? this.unit,
       sortOrder: sortOrder ?? this.sortOrder,
+      isFavorite: isFavorite ?? this.isFavorite,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -386,6 +432,9 @@ class AssetsCompanion extends UpdateCompanion<Asset> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (isFavorite.present) {
+      map['is_favorite'] = Variable<bool>(isFavorite.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -401,6 +450,7 @@ class AssetsCompanion extends UpdateCompanion<Asset> {
           ..write('category: $category, ')
           ..write('unit: $unit, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('isFavorite: $isFavorite, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1275,6 +1325,7 @@ typedef $$AssetsTableCreateCompanionBuilder =
       required AssetCategory category,
       required String unit,
       Value<int> sortOrder,
+      Value<bool> isFavorite,
       Value<int> rowid,
     });
 typedef $$AssetsTableUpdateCompanionBuilder =
@@ -1285,6 +1336,7 @@ typedef $$AssetsTableUpdateCompanionBuilder =
       Value<AssetCategory> category,
       Value<String> unit,
       Value<int> sortOrder,
+      Value<bool> isFavorite,
       Value<int> rowid,
     });
 
@@ -1366,6 +1418,11 @@ class $$AssetsTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1458,6 +1515,11 @@ class $$AssetsTableOrderingComposer
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AssetsTableAnnotationComposer
@@ -1486,6 +1548,11 @@ class $$AssetsTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<bool> get isFavorite => $composableBuilder(
+    column: $table.isFavorite,
+    builder: (column) => column,
+  );
 
   Expression<T> priceQuotesRefs<T extends Object>(
     Expression<T> Function($$PriceQuotesTableAnnotationComposer a) f,
@@ -1575,6 +1642,7 @@ class $$AssetsTableTableManager
                 Value<AssetCategory> category = const Value.absent(),
                 Value<String> unit = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<bool> isFavorite = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AssetsCompanion(
                 id: id,
@@ -1583,6 +1651,7 @@ class $$AssetsTableTableManager
                 category: category,
                 unit: unit,
                 sortOrder: sortOrder,
+                isFavorite: isFavorite,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1593,6 +1662,7 @@ class $$AssetsTableTableManager
                 required AssetCategory category,
                 required String unit,
                 Value<int> sortOrder = const Value.absent(),
+                Value<bool> isFavorite = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AssetsCompanion.insert(
                 id: id,
@@ -1601,6 +1671,7 @@ class $$AssetsTableTableManager
                 category: category,
                 unit: unit,
                 sortOrder: sortOrder,
+                isFavorite: isFavorite,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -5,6 +5,7 @@ import '../../../../core/di/service_locator.dart';
 import '../../../../core/settings/settings_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../prices/data/price_repository.dart';
+import 'privacy_page.dart';
 
 /// Ayarlar ekranı (v1): Görünüm (tema) · Veri (yenileme sıklığı) · Hakkında.
 class SettingsPage extends StatelessWidget {
@@ -89,6 +90,13 @@ class SettingsPage extends StatelessWidget {
               title: Text(AppStrings.settingsDataSource),
               subtitle: Text('finance.truncgil.com'),
               trailing: Text('Truncgil'),
+            ),
+            ListTile(
+              title: const Text(AppStrings.settingsPrivacy),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const PrivacyPage()),
+              ),
             ),
             ListTile(
               title: const Text(AppStrings.settingsLicenses),

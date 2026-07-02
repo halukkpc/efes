@@ -1,0 +1,33 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/theme/app_theme.dart';
+
+/// Gizlilik metni — kişisel veri toplanmadığını açıklar (Play şartı).
+class PrivacyPage extends StatelessWidget {
+  const PrivacyPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          AppStrings.privacyTitle,
+          style: AppTypography.screenTitle(scheme.onSurface),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.s4),
+        child: Text(
+          AppStrings.privacyBody,
+          style: AppTypography.body(scheme.onSurface),
+        ),
+      ),
+    );
+  }
+}

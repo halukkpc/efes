@@ -55,10 +55,31 @@ void main() {
       isA<PricesLoading>(),
       isA<PricesLoaded>()
           .having((s) => s.prices.length, 'prices.length', 1)
-          .having((s) => s.assets.length, 'assets.length', 8)
+          .having((s) => s.assets.length, 'assets.length', 9)
           .having((s) => s.isRefreshing, 'isRefreshing', false),
     ],
     verify: (_) => expect(fakeRepo.startAutoRefreshCalls, 1),
+  );
+
+  blocTest<PricesBloc, PricesState>(
+    'FavoriteToggled → varlık favori olur ve listede başa gelir',
+    build: () => PricesBloc(fakeRepo, db.assetsDao),
+    act: (bloc) async {
+      bloc.add(const PricesSubscriptionRequested());
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      fakeRepo.pushPrices([_samplePrice()]);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      // usd_try (sortOrder 5) favorilenince listenin en başına gelmeli.
+      bloc.add(const PricesFavoriteToggled('usd_try'));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    },
+    expect: () => [
+      isA<PricesLoading>(),
+      isA<PricesLoaded>().having((s) => s.assets.length, 'assets', 9),
+      isA<PricesLoaded>()
+          .having((s) => s.assets.first.id, 'ilk varlık', 'usd_try')
+          .having((s) => s.assets.first.isFavorite, 'favori', true),
+    ],
   );
 
   blocTest<PricesBloc, PricesState>(

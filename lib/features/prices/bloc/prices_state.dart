@@ -39,12 +39,11 @@ final class PricesLoaded extends PricesState {
     List<PriceWithStatus>? prices,
     List<Asset>? assets,
     bool? isRefreshing,
-  }) =>
-      PricesLoaded(
-        prices: prices ?? this.prices,
-        assets: assets ?? this.assets,
-        isRefreshing: isRefreshing ?? this.isRefreshing,
-      );
+  }) => PricesLoaded(
+    prices: prices ?? this.prices,
+    assets: assets ?? this.assets,
+    isRefreshing: isRefreshing ?? this.isRefreshing,
+  );
 
   @override
   List<Object?> get props => [prices, assets, isRefreshing];

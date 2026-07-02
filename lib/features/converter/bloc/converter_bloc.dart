@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/constants/app_strings.dart';
 import '../../../core/database/database.dart';
+import '../../../shared/mock/asset_category.dart';
 
 part 'converter_event.dart';
 part 'converter_state.dart';
@@ -26,6 +28,19 @@ class ConverterBloc extends Bloc<ConverterEvent, ConverterState> {
 
   /// Fiyat verisinin bayat sayıldığı eşik (CLAUDE.md: >2dk → stale).
   static const staleThreshold = Duration(minutes: 2);
+
+  /// Seçilebilir TRY — DB'de asset değil; fiyatlar TRY cinsinden olduğundan
+  /// "sell" karşılığı 1.0 (pivot). Picker/alan bu sentetik varlığı gösterir.
+  static const tryAssetId = 'try';
+  static const _tryAsset = Asset(
+    id: tryAssetId,
+    name: AppStrings.converterTryName,
+    shortName: AppStrings.converterTryShort,
+    category: AssetCategory.currency,
+    unit: '₺',
+    sortOrder: -1,
+    isFavorite: false,
+  );
 
   List<Asset> _assets = const [];
   Map<String, PriceQuote> _quotes = const {};
@@ -52,7 +67,8 @@ class ConverterBloc extends Bloc<ConverterEvent, ConverterState> {
   ) async {
     emit(const ConverterLoading());
     try {
-      _assets = await _assetsDao.getAll();
+      // TRY'yi başa ekle — çeviride seçilebilsin (DB'de yok).
+      _assets = [_tryAsset, ...await _assetsDao.getAll()];
     } catch (e) {
       emit(ConverterError(message: e.toString()));
       return;
@@ -111,19 +127,26 @@ class ConverterBloc extends Bloc<ConverterEvent, ConverterState> {
     emit(_compute());
   }
 
+  /// Bir varlığın TRY cinsinden satış karşılığı. TRY için 1.0 (pivot),
+  /// diğerleri için quote.sell (fiyat yoksa null).
+  double? _sellOf(String id) => id == tryAssetId ? 1.0 : _quotes[id]?.sell;
+
   ConverterLoaded _compute() {
-    final fromQ = _quotes[_from];
-    final toQ = _quotes[_to];
     final amount = double.tryParse(_rawInput.trim().replaceAll(',', '.'));
+    final fromSell = _sellOf(_from);
+    final toSell = _sellOf(_to);
 
     double? result;
-    if (amount != null && fromQ != null && toQ != null && toQ.sell != 0) {
-      result = (amount * fromQ.sell) / toQ.sell;
+    if (amount != null && fromSell != null && toSell != null && toSell != 0) {
+      result = (amount * fromSell) / toSell;
     }
 
     final now = DateTime.now();
-    bool isStale(PriceQuote? q) =>
-        q != null && now.difference(q.updatedAt) > staleThreshold;
+    bool isStale(String id) {
+      if (id == tryAssetId) return false; // TRY bayatlamaz
+      final q = _quotes[id];
+      return q != null && now.difference(q.updatedAt) > staleThreshold;
+    }
 
     return ConverterLoaded(
       assets: _assets,
@@ -132,7 +155,7 @@ class ConverterBloc extends Bloc<ConverterEvent, ConverterState> {
       toAssetId: _to,
       rawInput: _rawInput,
       result: result,
-      isStale: isStale(fromQ) || isStale(toQ),
+      isStale: isStale(_from) || isStale(_to),
     );
   }
 

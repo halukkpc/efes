@@ -17,6 +17,17 @@ final class PricesRefreshRequested extends PricesEvent {
   const PricesRefreshRequested();
 }
 
+/// Bir varlığın favori durumunu değiştir (uzun basma). Kalıcı; liste yeniden
+/// sıralanır (favoriler üste).
+final class PricesFavoriteToggled extends PricesEvent {
+  final String assetId;
+
+  const PricesFavoriteToggled(this.assetId);
+
+  @override
+  List<Object?> get props => [assetId];
+}
+
 /// Repository stream'inden yeni veri geldi — internal köprü (private).
 final class _PricesUpdated extends PricesEvent {
   final List<PriceWithStatus> prices;
