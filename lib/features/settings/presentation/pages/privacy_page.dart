@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/widgets/app_disclaimer_footer.dart';
 
 /// Gizlilik metni — kişisel veri toplanmadığını açıklar (Play şartı).
 class PrivacyPage extends StatelessWidget {
@@ -12,6 +13,10 @@ class PrivacyPage extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: AppDisclaimerFooter(),
+      ),
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,

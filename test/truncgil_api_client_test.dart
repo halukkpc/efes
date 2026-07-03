@@ -20,7 +20,7 @@ void main() {
       expect(response.meta.updateDate.year, greaterThanOrEqualTo(2026));
     });
 
-    test('8 mapped asset API yanıtında mevcut', () async {
+    test('eşlenmiş tüm assetler API yanıtında mevcut', () async {
       final response = await client.fetchToday();
 
       for (final entry in assetIdToApiKey.entries) {

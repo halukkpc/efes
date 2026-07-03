@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/navigation/app_transitions.dart';
 import '../../../../core/settings/settings_controller.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/widgets/app_disclaimer_footer.dart';
+import '../../../bozdurma/presentation/pages/rehber_page.dart';
+import '../../../contact/presentation/pages/contact_page.dart';
 import '../../../prices/data/price_repository.dart';
 import 'privacy_page.dart';
 
@@ -32,6 +37,10 @@ class SettingsPage extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: AppDisclaimerFooter(),
+      ),
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
@@ -45,6 +54,14 @@ class SettingsPage extends StatelessWidget {
         listenable: settings,
         builder: (context, _) => ListView(
           children: [
+            _SectionHeader(AppStrings.contactSectionStore),
+            ListTile(
+              leading: Icon(AppIcons.store, color: context.appColors.accent),
+              title: const Text(AppStrings.settingsContact),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () =>
+                  Navigator.of(context).push(appPageRoute(const ContactPage())),
+            ),
             _SectionHeader(AppStrings.settingsAppearance),
             RadioGroup<ThemeMode>(
               groupValue: settings.themeMode,
@@ -80,6 +97,13 @@ class SettingsPage extends StatelessWidget {
             ),
             _SectionHeader(AppStrings.settingsAbout),
             ListTile(
+              leading: Icon(AppIcons.bookOpen, color: context.appColors.accent),
+              title: const Text(AppStrings.rehberTitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () =>
+                  Navigator.of(context).push(appPageRoute(const RehberPage())),
+            ),
+            ListTile(
               title: const Text(AppStrings.settingsVersion),
               trailing: Text(
                 _appVersion,
@@ -94,9 +118,8 @@ class SettingsPage extends StatelessWidget {
             ListTile(
               title: const Text(AppStrings.settingsPrivacy),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const PrivacyPage()),
-              ),
+              onTap: () =>
+                  Navigator.of(context).push(appPageRoute(const PrivacyPage())),
             ),
             ListTile(
               title: const Text(AppStrings.settingsLicenses),

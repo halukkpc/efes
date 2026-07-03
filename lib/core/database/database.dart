@@ -25,7 +25,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -37,6 +37,54 @@ class AppDatabase extends _$AppDatabase {
       // v3: ONS altını (fiyatı gram'dan türetilir) — mevcut kurulumlara ekle.
       if (from < 3) {
         await into(assets).insert(kOnsAsset, mode: InsertMode.insertOrIgnore);
+      }
+      // v4: Altın türevleri (Has, Cumhuriyet, ziynet, ayarlı) — mevcutlara ekle.
+      if (from < 4) {
+        await batch((b) {
+          b.insertAll(assets, kGoldCoinAssets, mode: InsertMode.insertOrIgnore);
+        });
+      }
+      // v5: Gümüş (metal kategorisi) — mevcut kurulumlara ekle.
+      if (from < 5) {
+        await into(
+          assets,
+        ).insert(kSilverAsset, mode: InsertMode.insertOrIgnore);
+      }
+      // v6: 22 ayar (has'tan türetilir) ekle + mevcut 'Has' → '24 Ayar' adı.
+      if (from < 6) {
+        await into(
+          assets,
+        ).insert(kAyar22Asset, mode: InsertMode.insertOrIgnore);
+        await (update(assets)..where((a) => a.id.equals('has_altin'))).write(
+          const AssetsCompanion(
+            name: Value('24 Ayar Has Altın'),
+            shortName: Value('24 Ayar'),
+          ),
+        );
+      }
+      // v7: Altın kartı yeniden sıralandı — ayarlılar (14/18/22/24) Gram'ın
+      // hemen altında; sarraf/ziynet ortada; Ons en sonda. Mevcut kurulumlara
+      // yeni sortOrder yazılır (yeni kurulumlar seed'den zaten alır).
+      if (from < 7) {
+        await batch((b) {
+          kGoldSortOrderV7.forEach((id, order) {
+            b.update(
+              assets,
+              AssetsCompanion(sortOrder: Value(order)),
+              where: (a) => a.id.equals(id),
+            );
+          });
+        });
+      }
+      // v8: Bazı altın kalemleri kaldırıldı (14/18 Ayar, Bilezik, Gremse, Hamit,
+      // Reşat, Cumhuriyet). Önce fiyat kayıtları, sonra varlık satırları silinir.
+      if (from < 8) {
+        await (delete(
+          priceQuotes,
+        )..where((q) => q.assetId.isIn(kRemovedGoldAssetIdsV8))).go();
+        await (delete(
+          assets,
+        )..where((a) => a.id.isIn(kRemovedGoldAssetIdsV8))).go();
       }
     },
   );

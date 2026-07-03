@@ -32,11 +32,16 @@ class AssetIcon extends StatelessWidget {
     final colors = context.appColors;
     final isSmall = size <= _smallThreshold;
 
-    if (category == AssetCategory.gold) {
+    // Altın ve gümüş (metal) küçük renkli daire; sadece renk ayrışır
+    // (altın = marka sarısı, gümüş = nötr gri).
+    if (category == AssetCategory.gold || category == AssetCategory.metal) {
+      final dotColor = category == AssetCategory.gold
+          ? colors.accent
+          : colors.neutral;
       return Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(color: colors.accent, shape: BoxShape.circle),
+        decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
       );
     }
 

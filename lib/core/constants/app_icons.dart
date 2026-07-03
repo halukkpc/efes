@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Uygulama genelindeki ikonların tek merkezi.
@@ -19,10 +20,7 @@ class AppIcons {
       LucideIcons.arrowRightLeft; // phosphor: arrowsLeftRight
 
   // Prices AppBar
-  static const IconData search =
-      LucideIcons.search; // phosphor: magnifyingGlass
   static const IconData settings = LucideIcons.settings; // phosphor: gearSix
-  static const IconData close = LucideIcons.x; // phosphor: x (arama kapat)
 
   // StaleBanner
   static const IconData staleWarning =
@@ -39,4 +37,23 @@ class AppIcons {
 
   // Favori işareti
   static const IconData star = LucideIcons.star; // phosphor: star
+
+  // İletişim sayfası
+  static const IconData store = LucideIcons.store; // mağaza (Ayarlar tile)
+  static const IconData phone = LucideIcons.phone; // telefon
+  static const IconData mapPin = LucideIcons.mapPin; // adres/konum
+  static const IconData clock = LucideIcons.clock; // çalışma saatleri
+  static const IconData directions =
+      LucideIcons.navigation; // yol tarifi (Haritada Aç)
+  static const IconData chevronRight = LucideIcons.chevronRight; // tile oku
+  // Marka logoları — Font Awesome brands (Lucide marka ikonu vermiyor).
+  // FA 11'de ikonlar FaIconData; `.data` ile standart IconData'ya çevrilir
+  // (WhatsApp/Instagram kare olduğundan Icon() ile hizalama sorunu olmaz).
+  // `.data` const-değil olduğundan bunlar `final` (const değil).
+  static final IconData whatsapp = FontAwesomeIcons.whatsapp.data;
+  static final IconData instagram = FontAwesomeIcons.instagram.data;
+  static const IconData calculator =
+      LucideIcons.calculator; // altın bozdurma sekmesi
+  static const IconData bookOpen =
+      LucideIcons.bookOpen; // ayar & milyem rehberi
 }

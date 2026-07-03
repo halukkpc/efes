@@ -6,20 +6,57 @@ class AppStrings {
   static const appTitle = 'Efes';
   static const brandName = 'EFES KUYUMCULUK';
 
+  /// Her ekranın altında görünen mağaza bilgilendirme notu.
+  static const storeDisclaimer =
+      'Fiyatlarımız bilgilendirme amaçlıdır. En güncel fiyatlar için, siz '
+      'değerli müşterilerimizi mağazamıza bekleriz.';
+
   // Alt navigasyon sekmeleri
   static const tabPrices = 'Fiyatlar';
   static const tabPortfolio = 'Portföy';
   static const tabConverter = 'Çevirici';
+  static const tabBozdurma = 'Bozdurma';
+
+  // Altın bozdurma hesap makinesi
+  static const bozdurmaTitle = 'Altın Bozdurma';
+  static const bozdurmaAyarLabel = 'Ayar';
+  static const bozdurmaAmountLabel = 'Gram miktarı';
+  static const bozdurmaAmountHint = 'örn. 12,5';
+  static const bozdurmaResultLabel = 'Tahmini karşılığı';
+  static const bozdurmaWaiting = 'Fiyat bekleniyor…';
+  static const bozdurmaReferenceLabel = '24 ayar has alış';
+  static const bozdurmaNote =
+      'Tahmini piyasa karşılığıdır; kuyumcu işçilik ve fire düşebilir. '
+      'Kesin değer için mağazaya danışın.';
+  static const bozdurmaMilyemSuffix = 'milyem';
+
+  // Ayar & Milyem rehberi
+  static const rehberTitle = 'Ayar & Milyem Rehberi';
+  static const rehberTableAyar = 'Ayar';
+  static const rehberTableMilyem = 'Milyem';
+  static const rehberTableNote = 'Açıklama';
+  static const rehberIntro =
+      'Altının saflığı "ayar" ve "milyem" ile ölçülür. Bu rehber, hangi ayarın '
+      'ne kadar saf altın içerdiğini gösterir.';
+  static const rehberAyarBody =
+      'Ayar, altının saflığını 24 üzerinden anlatır. 24 ayar saf altındır; '
+      '22 ayar, 24 birimin 22\'si altın, kalanı alaşım demektir. Ayar düştükçe '
+      'altın oranı ve değer azalır.';
+  static const rehberMilyemBody =
+      'Milyem, saflığı binde olarak verir. 24 ayar ≈ 1000 milyem, 22 ayar = 916 '
+      'milyem (binde 916 altın). Kuyumcular hesabı genelde milyem üzerinden yapar.';
+  static const rehberHasBody =
+      'Has altın, ulaşılabilen en saf altındır (24 ayar). Gram altın ve tüm '
+      'ayarlı ürünlerin değeri has altın fiyatından türetilir.';
 
   // Fiyatlar sayfası
   static const pricesAppBarTitle =
       'Fiyatlar'; // tabPrices ile aynı değer, farklı bağlam
   static const sectionGold = 'ALTIN';
+  static const sectionMetal = 'GÜMÜŞ';
   static const sectionCurrency = 'DÖVİZ';
   static const buyLabel = 'Alış';
   static const sellLabel = 'Satış';
-  static const searchHint = 'Varlık ara';
-  static const pricesNoResults = 'Sonuç bulunamadı';
 
   // Fiyatlar — durum metinleri (BLoC state'leri)
   static const liveStatusUpdating = 'Güncelleniyor…';
@@ -96,6 +133,21 @@ class AppStrings {
       'Fiyat verileri Truncgil (finance.truncgil.com) genel API\'sinden '
       'alınır. Uygulama hesap/giriş gerektirmez, reklam veya takip içermez.\n\n'
       'Ayarların (tema, yenileme sıklığı) cihazında yerel olarak tutulur.';
+
+  // İletişim sayfası (mağaza bilgileri)
+  static const settingsContact = 'İletişim';
+  static const contactTitle = 'İletişim';
+  static const contactAddressLabel = 'Adres';
+  static const contactPhoneLabel = 'Telefon';
+  static const contactHoursLabel = 'Çalışma Saatleri';
+  static const contactOpenNow = 'Şu anda açık';
+  static const contactClosedNow = 'Şu anda kapalı';
+  static const contactDirections = 'Haritada Aç';
+  static const contactWhatsappLabel = 'WhatsApp';
+  static const contactInstagramLabel = 'Instagram';
+  static const contactSectionStore = 'MAĞAZA';
+  static const shopClosed = 'Kapalı';
+  static const contactLaunchError = 'Açılamadı';
 
   // Çevirici sayfası
   static const converterAppBarTitle = 'Çevirici';

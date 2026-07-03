@@ -17,6 +17,10 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color textSecondary;
   final Color divider;
 
+  /// Hafif yükseltilmiş kontrol yüzeyi (AppBar ikon butonu, çevirici varlık
+  /// çipi). Zeminden ayrışan nötr dolgu — her iki temada da uyumlu.
+  final Color controlSurface;
+
   const AppColors({
     required this.up,
     required this.down,
@@ -25,6 +29,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.accent,
     required this.textSecondary,
     required this.divider,
+    required this.controlSurface,
   });
 
   // Koyu tema değerleri
@@ -36,6 +41,7 @@ class AppColors extends ThemeExtension<AppColors> {
     accent: Color(0xFFE8B04B),
     textSecondary: Color(0xFF8B92A1),
     divider: Color(0xFF262A33),
+    controlSurface: Color(0xFF1E222A),
   );
 
   // Açık tema değerleri (kontrast için ton kayması)
@@ -47,6 +53,7 @@ class AppColors extends ThemeExtension<AppColors> {
     accent: Color(0xFFB8862B), // metinde #8A6212 kullan
     textSecondary: Color(0xFF5B6472),
     divider: Color(0xFFE4E7EC),
+    controlSurface: Color(0xFFEAECEF),
   );
 
   @override
@@ -58,6 +65,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? accent,
     Color? textSecondary,
     Color? divider,
+    Color? controlSurface,
   }) => AppColors(
     up: up ?? this.up,
     down: down ?? this.down,
@@ -66,6 +74,7 @@ class AppColors extends ThemeExtension<AppColors> {
     accent: accent ?? this.accent,
     textSecondary: textSecondary ?? this.textSecondary,
     divider: divider ?? this.divider,
+    controlSurface: controlSurface ?? this.controlSurface,
   );
 
   @override
@@ -79,6 +88,7 @@ class AppColors extends ThemeExtension<AppColors> {
       accent: Color.lerp(accent, other.accent, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       divider: Color.lerp(divider, other.divider, t)!,
+      controlSurface: Color.lerp(controlSurface, other.controlSurface, t)!,
     );
   }
 }

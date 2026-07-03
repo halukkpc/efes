@@ -25,21 +25,47 @@ void main() {
   // ---------------------------------------------------------------------------
 
   group('AssetsDao', () {
-    test('9 asset seed edilebiliyor (ONS dahil)', () async {
+    test(
+      '14 asset seed edilebiliyor (altınlar + 22/24 ayar + Ons + gümüş + döviz)',
+      () async {
+        await db.assetsDao.seedIfEmpty(kSeedAssets);
+        final all = await db.assetsDao.getAll();
+
+        expect(all.length, 14);
+        expect(
+          all.map((a) => a.id),
+          containsAll(['gram_altin', 'usd_try', 'ons', 'gumus', 'ayar_22']),
+        );
+        // v8'de kaldırılanlar artık yok.
+        expect(all.map((a) => a.id), isNot(contains('cumhuriyet')));
+        expect(all.any((a) => a.id == 'ayar_14'), isFalse);
+        expect(all.first.id, 'gram_altin'); // sortOrder 0, favori yok
+      },
+    );
+
+    test(
+      'seedIfEmpty idempotent — ikinci çağrı duplikasyon yaratmaz',
+      () async {
+        await db.assetsDao.seedIfEmpty(kSeedAssets);
+        await db.assetsDao.seedIfEmpty(kSeedAssets);
+        final all = await db.assetsDao.getAll();
+        expect(all.length, 14);
+      },
+    );
+
+    test('ALTIN kartı sırasında (ayarlılar Gram altında, Ons sonda)', () async {
       await db.assetsDao.seedIfEmpty(kSeedAssets);
       final all = await db.assetsDao.getAll();
+      final goldOrder = all
+          .where((a) => a.category == AssetCategory.gold)
+          .map((a) => a.id)
+          .toList();
 
-      expect(all.length, 9);
-      expect(all.map((a) => a.id), containsAll(['gram_altin', 'usd_try', 'ons']));
-      expect(all.any((a) => a.id == 'ons'), isTrue);
-      expect(all.first.id, 'gram_altin'); // sortOrder 0, favori yok
-    });
-
-    test('seedIfEmpty idempotent — ikinci çağrı duplikasyon yaratmaz', () async {
-      await db.assetsDao.seedIfEmpty(kSeedAssets);
-      await db.assetsDao.seedIfEmpty(kSeedAssets);
-      final all = await db.assetsDao.getAll();
-      expect(all.length, 9);
+      // Seed sırası, migration'ın kullandığı harita ile birebir eşleşmeli.
+      expect(goldOrder, kGoldSortOrderV7.keys.toList());
+      // İlk üç: Gram + 22/24 ayar yan yana.
+      expect(goldOrder.take(3), ['gram_altin', 'ayar_22', 'has_altin']);
+      expect(goldOrder.last, 'ons');
     });
 
     test('category TypeConverter doğru çalışıyor', () async {
@@ -106,7 +132,7 @@ void main() {
       expect(quotes.first.sell, 46.82); // güncel değer
     });
 
-    test('upsertAll 9 asset için batch çalışıyor', () async {
+    test('upsertAll 14 asset için batch çalışıyor', () async {
       final quotes = kSeedAssets
           .map(
             (a) => PriceQuotesCompanion.insert(
@@ -121,7 +147,7 @@ void main() {
           .toList();
       await db.priceQuotesDao.upsertAll(quotes);
       final all = await db.priceQuotesDao.watchAll().first;
-      expect(all.length, 9);
+      expect(all.length, 14);
     });
 
     test('watchByAssetId belirli varlığı izliyor', () async {

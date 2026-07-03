@@ -3,10 +3,12 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
+import 'features/bozdurma/presentation/pages/bozdurma_page.dart';
 import 'features/converter/presentation/pages/converter_page.dart';
 import 'features/portfolio/presentation/pages/portfolio_page.dart';
 import 'features/prices/presentation/pages/prices_page.dart';
 import 'shared/widgets/app_bottom_nav.dart';
+import 'shared/widgets/app_disclaimer_footer.dart';
 
 /// Uygulama kabuğu — en üstte marka şeridi, altında alt navigasyon ve sekmeler.
 /// Sayfalar IndexedStack ile saklanır (sekme değişiminde state korunur).
@@ -17,14 +19,41 @@ class RootShell extends StatefulWidget {
   State<RootShell> createState() => _RootShellState();
 }
 
-class _RootShellState extends State<RootShell> {
+class _RootShellState extends State<RootShell>
+    with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
+
+  // Sekme değişiminde yeni içeriği kısa bir fade ile getirir. IndexedStack
+  // aynen korunduğu için sekme state'i (scroll, giriş) kaybolmaz — sadece
+  // görsel bir yumuşama eklenir.
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 200),
+    value: 1, // ilk kare tam opak
+  );
+  late final Animation<double> _fadeAnim = CurvedAnimation(
+    parent: _fade,
+    curve: Curves.easeOut,
+  );
 
   static const _pages = <Widget>[
     PricesPage(),
     PortfolioPage(),
     ConverterPage(),
+    BozdurmaPage(),
   ];
+
+  void _onTap(int index) {
+    if (index == _currentIndex) return;
+    setState(() => _currentIndex = index);
+    _fade.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,14 +67,19 @@ class _RootShellState extends State<RootShell> {
             child: MediaQuery.removePadding(
               context: context,
               removeTop: true,
-              child: IndexedStack(index: _currentIndex, children: _pages),
+              child: FadeTransition(
+                opacity: _fadeAnim,
+                child: IndexedStack(index: _currentIndex, children: _pages),
+              ),
             ),
           ),
+          // Mağaza bilgilendirme şeridi — alt navigasyonun hemen üstünde.
+          const AppDisclaimerFooter(),
         ],
       ),
       bottomNavigationBar: AppBottomNav(
         currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
+        onTap: _onTap,
       ),
     );
   }
@@ -70,14 +104,27 @@ class _BrandBar extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: colors.divider, width: 1)),
           ),
-          child: Text(
-            AppStrings.brandName,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.5,
-              color: colors.accent,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Marka logosu (lotus) — dosya yoksa boş geç (çökme yok).
+              Image.asset(
+                'assets/images/efes_logo.png',
+                height: 26,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                AppStrings.brandName,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.5,
+                  color: colors.accent,
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -27,6 +27,10 @@ String formatTRY(double v) => '₺${_moneyFormat.format(v)}';
 /// (döviz için ~1 kuruş), makası görünür kılmak için dövizde kullanılır.
 String formatTRY4(double v) => '₺${_money4Format.format(v)}';
 
+/// `$4.178,50` — dolar bazlı (uluslararası ons altın USD ile kote edilir).
+/// Binlik/ondalık ayıracı yine tr_TR (`.` / `,`); yalnızca sembol farklı.
+String formatUSD(double v) => '\$${_moneyFormat.format(v)}';
+
 /// `%2,34` — işaretsiz (büyüklük). Yön/işaret çağıran tarafta (örn. ChangePill)
 /// gösterilir.
 String formatPercent(double v) => '%${_percentFormat.format(v.abs())}';

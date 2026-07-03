@@ -5,10 +5,12 @@ import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/database/database.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/navigation/app_transitions.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/mock/asset_category.dart';
 import '../../../../shared/widgets/live_status_indicator.dart';
 import '../../../../shared/widgets/stale_banner.dart';
+import '../../../contact/presentation/pages/contact_page.dart';
 import '../../../settings/presentation/pages/settings_page.dart';
 import '../../bloc/prices_bloc.dart';
 import '../../data/models/price_with_status.dart';
@@ -28,31 +30,8 @@ class PricesPage extends StatelessWidget {
   }
 }
 
-class PricesView extends StatefulWidget {
+class PricesView extends StatelessWidget {
   const PricesView({super.key});
-
-  @override
-  State<PricesView> createState() => _PricesViewState();
-}
-
-class _PricesViewState extends State<PricesView> {
-  bool _searching = false;
-  String _query = '';
-  final _searchController = TextEditingController();
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _openSearch() => setState(() => _searching = true);
-
-  void _closeSearch() => setState(() {
-    _searching = false;
-    _query = '';
-    _searchController.clear();
-  });
 
   @override
   Widget build(BuildContext context) {
@@ -68,51 +47,43 @@ class _PricesViewState extends State<PricesView> {
               horizontal: AppSpacing.s4,
               vertical: AppSpacing.s4,
             ),
-            child: _searching
-                ? _SearchBar(
-                    controller: _searchController,
-                    onChanged: (q) => setState(() => _query = q),
-                    onClose: _closeSearch,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      AppStrings.pricesAppBarTitle,
+                      style: AppTypography.screenTitle(scheme.onSurface),
+                    ),
+                    const SizedBox(height: 4),
+                    const _StatusLine(),
+                  ],
+                ),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(appPageRoute(const ContactPage())),
+                  child: _AppBarIconButton(
+                    icon: AppIcons.store,
                     colors: colors,
-                    scheme: scheme,
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            AppStrings.pricesAppBarTitle,
-                            style: AppTypography.screenTitle(scheme.onSurface),
-                          ),
-                          const SizedBox(height: 4),
-                          const _StatusLine(),
-                        ],
-                      ),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: _openSearch,
-                        child: _AppBarIconButton(
-                          icon: AppIcons.search,
-                          colors: colors,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.s2),
-                      GestureDetector(
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const SettingsPage(),
-                          ),
-                        ),
-                        child: _AppBarIconButton(
-                          icon: AppIcons.settings,
-                          colors: colors,
-                        ),
-                      ),
-                    ],
                   ),
+                ),
+                const SizedBox(width: AppSpacing.s2),
+                GestureDetector(
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(appPageRoute(const SettingsPage())),
+                  child: _AppBarIconButton(
+                    icon: AppIcons.settings,
+                    colors: colors,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -129,70 +100,10 @@ class _PricesViewState extends State<PricesView> {
                 prices: prices,
                 assets: assets,
                 isRefreshing: isRefreshing,
-                query: _query,
               ),
           };
         },
       ),
-    );
-  }
-}
-
-/// AppBar'daki satır-içi arama çubuğu.
-class _SearchBar extends StatelessWidget {
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onClose;
-  final AppColors colors;
-  final ColorScheme scheme;
-
-  const _SearchBar({
-    required this.controller,
-    required this.onChanged,
-    required this.onClose,
-    required this.colors,
-    required this.scheme,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    OutlineInputBorder border(Color c) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      borderSide: BorderSide(color: c),
-    );
-
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: controller,
-            onChanged: onChanged,
-            autofocus: true,
-            style: AppTypography.body(scheme.onSurface),
-            cursorColor: colors.accent,
-            decoration: InputDecoration(
-              hintText: AppStrings.searchHint,
-              hintStyle: AppTypography.body(colors.textSecondary),
-              prefixIcon: Icon(
-                AppIcons.search,
-                size: 20,
-                color: colors.textSecondary,
-              ),
-              filled: true,
-              fillColor: scheme.surface,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              enabledBorder: border(colors.divider),
-              focusedBorder: border(colors.accent),
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.s2),
-        GestureDetector(
-          onTap: onClose,
-          child: _AppBarIconButton(icon: AppIcons.close, colors: colors),
-        ),
-      ],
     );
   }
 }
@@ -228,13 +139,11 @@ class _LoadedBody extends StatelessWidget {
   final List<PriceWithStatus> prices;
   final List<Asset> assets;
   final bool isRefreshing;
-  final String query;
 
   const _LoadedBody({
     required this.prices,
     required this.assets,
     required this.isRefreshing,
-    this.query = '',
   });
 
   @override
@@ -247,21 +156,15 @@ class _LoadedBody extends StatelessWidget {
     final isStale = prices.any((p) => p.isStale);
     final lastUpdate = prices.first.quote.updatedAt;
 
-    // Arama filtresi — isim ya da kısa ada göre (boş sorgu = hepsi).
-    final q = query.trim().toLowerCase();
-    bool matches(Asset a) =>
-        q.isEmpty ||
-        a.name.toLowerCase().contains(q) ||
-        a.shortName.toLowerCase().contains(q);
-
     final goldAssets = assets
-        .where((a) => a.category == AssetCategory.gold && matches(a))
+        .where((a) => a.category == AssetCategory.gold)
+        .toList();
+    final metalAssets = assets
+        .where((a) => a.category == AssetCategory.metal)
         .toList();
     final currencyAssets = assets
-        .where((a) => a.category == AssetCategory.currency && matches(a))
+        .where((a) => a.category == AssetCategory.currency)
         .toList();
-    final noResults =
-        q.isNotEmpty && goldAssets.isEmpty && currencyAssets.isEmpty;
 
     return Column(
       children: [
@@ -304,67 +207,33 @@ class _LoadedBody extends StatelessWidget {
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: noResults
-                  ? [_NoResults(query: query)]
-                  : [
-                      _PriceCard(
-                        header: AppStrings.sectionGold,
-                        assets: goldAssets,
-                        priceById: priceById,
-                        dividerColor: colors.divider,
-                        scheme: scheme,
-                      ),
-                      _PriceCard(
-                        header: AppStrings.sectionCurrency,
-                        assets: currencyAssets,
-                        priceById: priceById,
-                        dividerColor: colors.divider,
-                        scheme: scheme,
-                      ),
-                    ],
+              children: [
+                _PriceCard(
+                  header: AppStrings.sectionGold,
+                  assets: goldAssets,
+                  priceById: priceById,
+                  dividerColor: colors.divider,
+                  scheme: scheme,
+                ),
+                _PriceCard(
+                  header: AppStrings.sectionMetal,
+                  assets: metalAssets,
+                  priceById: priceById,
+                  dividerColor: colors.divider,
+                  scheme: scheme,
+                ),
+                _PriceCard(
+                  header: AppStrings.sectionCurrency,
+                  assets: currencyAssets,
+                  priceById: priceById,
+                  dividerColor: colors.divider,
+                  scheme: scheme,
+                ),
+              ],
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Arama sonucu boş — "Sonuç bulunamadı" + aranan metin.
-class _NoResults extends StatelessWidget {
-  final String query;
-
-  const _NoResults({required this.query});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final scheme = Theme.of(context).colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.s4,
-        AppSpacing.s12,
-        AppSpacing.s4,
-        AppSpacing.s4,
-      ),
-      child: Column(
-        children: [
-          Icon(AppIcons.search, size: 40, color: colors.textSecondary),
-          const SizedBox(height: AppSpacing.s3),
-          Text(
-            AppStrings.pricesNoResults,
-            style: AppTypography.sectionTitle(scheme.onSurface),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.s1),
-          Text(
-            '"$query"',
-            style: AppTypography.caption(colors.textSecondary),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
     );
   }
 }
@@ -591,8 +460,9 @@ class _AppBarIconButton extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1E25), // TODO: token'a taşınacak
+        color: colors.controlSurface,
         borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: colors.divider, width: 1),
       ),
       child: Icon(icon, size: 20, color: colors.textSecondary),
     );

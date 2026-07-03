@@ -127,9 +127,7 @@ class _AssetChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
         decoration: BoxDecoration(
-          color: const Color(
-            0xFF1E222A,
-          ), // TODO: token'a taşınacak (surfaceElevated)
+          color: colors.controlSurface,
           borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: colors.divider, width: 1),
         ),

@@ -36,31 +36,43 @@ class PriceRow extends StatelessWidget {
   /// sabit. Geniş altın fiyatları (₺41.673,37 @15px) tek satıra sığacak kadar.
   static const double columnWidth = 94;
 
-  /// İsim maks. genişliği — altın isimleri ("Ata Altın") hep 2 satıra sarsın
-  /// diye kısıtlı; kalan yer fiyat sütunlarına gider.
-  static const double _nameMaxWidth = 66;
+  /// İsim maks. genişliği — uzun adların ("İkibuçuk", "Sterlin") tek satıra
+  /// sığması için. Fiyat sütunları sabit ve sağa yaslı olduğundan bu değeri
+  /// büyütmek onları kaydırmaz; sadece isim ile fiyat arasındaki boşluğu doldurur.
+  /// Dar ekranda Expanded taşmayı engeller (metin sarılır).
+  static const double _nameMaxWidth = 98;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final quote = price.quote;
-    final isGold = asset.category == AssetCategory.gold;
-    final currencySymbol = isGold ? '' : asset.unit;
-    // Döviz makası çok küçük → 4 ondalık; altın büyük → 2 ondalık.
-    final String Function(double) fmtPrice = isGold ? formatTRY : formatTRY4;
+    // Gümüş (metal) altın gibi davranır; yalnızca döviz farklı biçimlenir.
+    final isCurrency = asset.category == AssetCategory.currency;
+    final currencySymbol = isCurrency ? asset.unit : '';
+    // Ons altın uluslararası olarak dolar bazında kote edilir → $ ile gösterilir.
+    final isOns = asset.id == 'ons';
+    // Döviz makası çok küçük → 4 ondalık; altın/gümüş büyük → 2 ondalık.
+    final String Function(double) fmtPrice = isOns
+        ? formatUSD
+        : (isCurrency ? formatTRY4 : formatTRY);
+    // Altın/Gümüş kartında maden adı başlıkta zaten var → kısa ad ("Gram",
+    // "Çeyrek"). Döviz tam adıyla kalır ("Dolar", "Sterlin").
+    final displayName = isCurrency ? asset.name : asset.shortName;
 
     return InkWell(
       onLongPress: onLongPress,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: 12,
-          horizontal: AppSpacing.s3,
+        padding: const EdgeInsets.only(
+          top: 12,
+          bottom: 12,
+          left: 0, // birimler (nokta/sembol) iyice sola yaslı
+          right: AppSpacing.s3,
         ),
         child: Row(
           children: [
             // Favori işareti — sabit slot (hizalama kaymasın diye hep var).
             SizedBox(
-              width: 16,
+              width: 14,
               child: asset.isFavorite
                   ? Icon(
                       AppIcons.star,
@@ -72,7 +84,7 @@ class PriceRow extends StatelessWidget {
             AssetIcon(
               category: asset.category,
               currencySymbol: currencySymbol,
-              size: isGold ? 10 : 30,
+              size: isCurrency ? 30 : 10,
             ),
             const SizedBox(width: AppSpacing.s2),
             Expanded(
@@ -81,7 +93,7 @@ class PriceRow extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: _nameMaxWidth),
                   child: Text(
-                    asset.name,
+                    displayName,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(

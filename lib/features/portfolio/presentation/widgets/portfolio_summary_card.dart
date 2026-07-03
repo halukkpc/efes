@@ -28,8 +28,11 @@ class PortfolioSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final scheme = Theme.of(context).colorScheme;
+    // Kart her iki temada da koyu (gradient) → metin/çizgi renkleri temadan
+    // BAĞIMSIZ, koyu tema tokenlarıyla sabit. Aksi halde açık temada
+    // scheme.onSurface koyu olur ve koyu-üstüne-koyu okunmaz.
+    const onCard = AppColors.dark;
+    const onCardPrimary = Color(0xFFF2F4F7);
 
     // "₺44.323,25" → intPart: "₺44.323" + decPart: ",25"
     final formatted = formatTRY(totalValue);
@@ -53,7 +56,7 @@ class PortfolioSummaryCard extends StatelessWidget {
           ],
         ),
         borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: colors.divider, width: 1),
+        border: Border.all(color: onCard.divider, width: 1),
       ),
       child: Stack(
         children: [
@@ -68,8 +71,8 @@ class PortfolioSummaryCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    colors.accent.withValues(alpha: 0.14),
-                    colors.accent.withValues(alpha: 0),
+                    onCard.accent.withValues(alpha: 0.14),
+                    onCard.accent.withValues(alpha: 0),
                   ],
                 ),
               ),
@@ -89,7 +92,7 @@ class PortfolioSummaryCard extends StatelessWidget {
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: colors.textSecondary,
+                    color: onCard.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -99,14 +102,14 @@ class PortfolioSummaryCard extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: intPart,
-                        style: AppTypography.balanceHero(scheme.onSurface),
+                        style: AppTypography.balanceHero(onCardPrimary),
                       ),
                       TextSpan(
                         text: decPart,
                         style: GoogleFonts.jetBrainsMono(
                           fontSize: 26,
                           fontWeight: FontWeight.w700,
-                          color: colors.textSecondary,
+                          color: onCard.textSecondary,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -118,7 +121,7 @@ class PortfolioSummaryCard extends StatelessWidget {
                 ChangePill(percent: profitLossPercent, large: true),
                 const SizedBox(height: 16),
                 // Divider
-                Container(height: 1, color: colors.divider),
+                Container(height: 1, color: onCard.divider),
                 const SizedBox(height: 14),
                 // Alt satır — iki sütun
                 Row(
@@ -127,16 +130,16 @@ class PortfolioSummaryCard extends StatelessWidget {
                       child: _StatColumn(
                         label: AppStrings.portfolioTotalCost,
                         value: formatTRY(totalCost),
-                        valueColor: scheme.onSurface,
-                        colors: colors,
+                        valueColor: onCardPrimary,
+                        colors: onCard,
                       ),
                     ),
                     Expanded(
                       child: _StatColumn(
                         label: AppStrings.portfolioProfitLoss,
                         value: formatChange(profitLoss),
-                        valueColor: profitLoss >= 0 ? colors.up : colors.down,
-                        colors: colors,
+                        valueColor: profitLoss >= 0 ? onCard.up : onCard.down,
+                        colors: onCard,
                       ),
                     ),
                   ],

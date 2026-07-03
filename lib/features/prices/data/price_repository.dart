@@ -126,16 +126,39 @@ class PriceRepository {
         );
       }
 
-      // ONS altını API'de 0 geliyor → gram altından türet (1 ons = 31.1035 g).
+      // ONS altını API'de 0 geliyor → dolar bazında türet. Ons uluslararası
+      // olarak USD ile kote edilir: ons(USD) = gram altın(TL) × 31.1035 / USD/TRY.
       final gra = response.rates['GRA'];
-      if (gra != null && gra.selling > 0) {
+      final usd = response.rates['USD'];
+      if (gra != null &&
+          usd != null &&
+          gra.selling > 0 &&
+          usd.buying > 0 &&
+          usd.selling > 0) {
         companions.add(
           PriceQuotesCompanion.insert(
             assetId: 'ons',
-            buy: gra.buying * _kGramsPerOunce,
-            sell: gra.selling * _kGramsPerOunce,
+            buy: gra.buying * _kGramsPerOunce / usd.buying,
+            sell: gra.selling * _kGramsPerOunce / usd.selling,
             changePercent: gra.change,
             changeDirection: _directionOf(gra.change),
+            updatedAt: response.meta.updateDate,
+          ),
+        );
+      }
+
+      // 22 ayar gram API'de yok (yalnızca 22 ayar bilezik var) → has altından
+      // türet: 22 ayar = has × 22/24 (ayar saflık oranı). HAS = GRAMHASALTIN.
+      final has = response.rates['HAS'];
+      if (has != null && has.selling > 0) {
+        const factor = 22 / 24;
+        companions.add(
+          PriceQuotesCompanion.insert(
+            assetId: 'ayar_22',
+            buy: has.buying * factor,
+            sell: has.selling * factor,
+            changePercent: has.change,
+            changeDirection: _directionOf(has.change),
             updatedAt: response.meta.updateDate,
           ),
         );

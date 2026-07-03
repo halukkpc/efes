@@ -40,6 +40,9 @@ dependencies:
   # İkon seti — Lucide (phosphor yerine, Dart 3 uyumlu).
   # Eşleme lib/core/constants/app_icons.dart'ta merkezi tutulur.
   lucide_icons_flutter: ^3.1.14+2
+  # Marka logoları (WhatsApp, Instagram) — Lucide marka ikonu vermiyor.
+  # Sadece marka ikonları için; release'te tree-shake edilir.
+  font_awesome_flutter: ^11.0.0
   # tr_TR sayı/para formatı.
   intl: ^0.19.0
   # HTTP client — interceptor, timeout, JSON otomatik parse.
@@ -54,6 +57,8 @@ dependencies:
   equatable: ^2.0.8
   # Ayarların (tema + yenileme sıklığı) kalıcı saklanması.
   shared_preferences: ^2.3.2
+  # İletişim: telefonu arama (tel:), web sitesi + Google Maps'i dışarıda açma.
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_test:
@@ -80,10 +85,9 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # To add assets to your application, add an assets section, like this:
-  # assets:
-  #   - images/a_dot_burr.jpeg
-  #   - images/a_dot_ham.jpeg
+  # Açılış ekranı logosu (assets/images/efes_logo.png) burada tanımlı.
+  assets:
+    - assets/images/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

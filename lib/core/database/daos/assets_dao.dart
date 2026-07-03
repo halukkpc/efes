@@ -9,11 +9,97 @@ final kOnsAsset = AssetsCompanion.insert(
   shortName: 'Ons',
   category: AssetCategory.gold,
   unit: 'ons',
-  sortOrder: const Value(8),
+  sortOrder: const Value(16),
 );
 
-/// 9 asset seed verisi (ONS dahil — fiyatı türetilir).
-/// DB ilk açılışta AssetsDao.seedIfEmpty() ile yüklenir.
+/// v4 ile eklenen altın türevleri (Has, Cumhuriyet, ziynet, ayarlı vb.).
+/// Hepsi `gold` kategorisi → "ALTIN" kartında görünür; kartta kısa ad
+/// gösterildiği için "Altın" sözcüğü tekrarlanmadan tek kelimelik kısa adlar.
+/// Truncgil API'de gerçek alış/satış veren kalemler (Gümüş/Platin/Paladyum
+/// bilinçli olarak hariç — onlar altın değil). sortOrder mevcutların ardından.
+final kGoldCoinAssets = <AssetsCompanion>[
+  // Has altın = 24 ayar; kartta "24 Ayar" olarak gösterilir (isim aramada
+  // "has" da eşleşsin diye korundu).
+  AssetsCompanion.insert(
+    id: 'has_altin',
+    name: '24 Ayar Has Altın',
+    shortName: '24 Ayar',
+    category: AssetCategory.gold,
+    unit: 'gram',
+    sortOrder: const Value(4),
+  ),
+  AssetsCompanion.insert(
+    id: 'ikibucuk',
+    name: 'İkibuçuk Altın',
+    shortName: 'İkibuçuk',
+    category: AssetCategory.gold,
+    unit: 'adet',
+    sortOrder: const Value(14),
+  ),
+  AssetsCompanion.insert(
+    id: 'besli',
+    name: 'Beşli Altın',
+    shortName: 'Beşli',
+    category: AssetCategory.gold,
+    unit: 'adet',
+    sortOrder: const Value(15),
+  ),
+];
+
+/// v8 ile kaldırılan altın kalemleri — mevcut kurulumlardan silinir
+/// (14/18 Ayar, Bilezik, Gremse, Hamit, Reşat, Cumhuriyet).
+const kRemovedGoldAssetIdsV8 = <String>[
+  'ayar_14',
+  'ayar_18',
+  'bilezik_22',
+  'gremse',
+  'hamit',
+  'resat',
+  'cumhuriyet',
+];
+
+/// v5 ile eklenen gümüş — altın değil (`metal` kategorisi), ALTIN ile DÖVİZ
+/// arasında ayrı "GÜMÜŞ" kartında görünür. Fiyatı Truncgil'den gerçek gelir.
+final kSilverAsset = AssetsCompanion.insert(
+  id: 'gumus',
+  name: 'Gram Gümüş',
+  shortName: 'Gram',
+  category: AssetCategory.metal,
+  unit: 'gram',
+  sortOrder: const Value(19),
+);
+
+/// v6 ile eklenen 22 ayar gram — Truncgil'de doğrudan yok (yalnızca 22 ayar
+/// bilezik var), bu yüzden has altından türetilir: 22 ayar = has × 22/24
+/// (bkz. PriceRepository). Metadata seed + v6 migration'ına dahil.
+final kAyar22Asset = AssetsCompanion.insert(
+  id: 'ayar_22',
+  name: '22 Ayar Altın',
+  shortName: '22 Ayar',
+  category: AssetCategory.gold,
+  unit: 'gram',
+  sortOrder: const Value(3),
+);
+
+/// v7 altın kartı sıralaması — ayarlılar (22/24) Gram'ın altında, sarraf altınları
+/// ortada, Ons en sonda. sortOrder'da boşluklar var (v8'de bazı kalemler silindi);
+/// sıralama göreli olduğu için sorun değil. Seed `Value`'larıyla BİREBİR aynı
+/// olmalı; migration mevcut kurulumlara bu değerleri yazar (bkz. database.dart v7).
+const kGoldSortOrderV7 = <String, int>{
+  'gram_altin': 0,
+  'ayar_22': 3,
+  'has_altin': 4, // 24 Ayar
+  'ceyrek': 5,
+  'yarim': 6,
+  'tam': 7,
+  'ata': 8,
+  'ikibucuk': 14,
+  'besli': 15,
+  'ons': 16,
+};
+
+/// 14 asset seed verisi (5 altın + Has/İkibuçuk/Beşli + 22 Ayar + Ons + Gümüş +
+/// 3 döviz). DB ilk açılışta AssetsDao.seedIfEmpty() ile yüklenir.
 final kSeedAssets = <AssetsCompanion>[
   AssetsCompanion.insert(
     id: 'gram_altin',
@@ -29,7 +115,7 @@ final kSeedAssets = <AssetsCompanion>[
     shortName: 'Çeyrek',
     category: AssetCategory.gold,
     unit: 'adet',
-    sortOrder: const Value(1),
+    sortOrder: const Value(5),
   ),
   AssetsCompanion.insert(
     id: 'yarim',
@@ -37,7 +123,7 @@ final kSeedAssets = <AssetsCompanion>[
     shortName: 'Yarım',
     category: AssetCategory.gold,
     unit: 'adet',
-    sortOrder: const Value(2),
+    sortOrder: const Value(6),
   ),
   AssetsCompanion.insert(
     id: 'tam',
@@ -45,7 +131,7 @@ final kSeedAssets = <AssetsCompanion>[
     shortName: 'Tam',
     category: AssetCategory.gold,
     unit: 'adet',
-    sortOrder: const Value(3),
+    sortOrder: const Value(7),
   ),
   AssetsCompanion.insert(
     id: 'ata',
@@ -53,7 +139,7 @@ final kSeedAssets = <AssetsCompanion>[
     shortName: 'Ata',
     category: AssetCategory.gold,
     unit: 'adet',
-    sortOrder: const Value(4),
+    sortOrder: const Value(8),
   ),
   kOnsAsset,
   AssetsCompanion.insert(
@@ -80,6 +166,9 @@ final kSeedAssets = <AssetsCompanion>[
     unit: '£',
     sortOrder: const Value(7),
   ),
+  ...kGoldCoinAssets,
+  kAyar22Asset,
+  kSilverAsset,
 ];
 
 @DriftAccessor(tables: [Assets])
