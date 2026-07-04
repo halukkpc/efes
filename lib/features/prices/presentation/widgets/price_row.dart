@@ -17,7 +17,7 @@ import '../../data/models/price_with_status.dart';
 /// (bkz. prices_page `_PriceColumnHeader`). Her fiyat sütununun altında değişim
 /// yüzdesi (yeşil ▲ / kırmızı ▼) — Truncgil alış/satış için ayrı değişim
 /// vermediğinden iki sütun da aynı `changePercent`i gösterir.
-class PriceRow extends StatelessWidget {
+class PriceRow extends StatefulWidget {
   final Asset asset;
   final PriceWithStatus price;
 
@@ -43,9 +43,75 @@ class PriceRow extends StatelessWidget {
   static const double _nameMaxWidth = 98;
 
   @override
+  State<PriceRow> createState() => _PriceRowState();
+}
+
+class _PriceRowState extends State<PriceRow>
+    with SingleTickerProviderStateMixin {
+  // Her fiyat yenilemesinde satır kısa bir "flash" ile vurgulanır: yükselen
+  // fiyat yeşil, düşen kırmızı yanar (~anlık dolar), kısa süre tutar, sonra
+  // yavaşça söner. Değer değişmediyse flash tetiklenmez.
+  late final AnimationController _flash = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  // 0→1 hızlı yükselir, bir süre tam kalır, sonra yavaşça 0'a söner.
+  late final Animation<double> _alpha = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 0.0,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 12,
+    ),
+    TweenSequenceItem(tween: ConstantTween(1.0), weight: 33),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.0,
+        end: 0.0,
+      ).chain(CurveTween(curve: Curves.easeInOut)),
+      weight: 55,
+    ),
+  ]).animate(_flash);
+
+  // O anki flash'ın yönü (yeşil/kırmızı). null → flash yok.
+  PriceDirection? _flashDir;
+
+  static const double _maxFlashAlpha = 0.30;
+
+  @override
+  void didUpdateWidget(PriceRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final dir = _changeSince(oldWidget.price.quote, widget.price.quote);
+    if (dir != null) {
+      _flashDir = dir;
+      _flash.forward(from: 0);
+    }
+  }
+
+  /// Bir önceki kotasyona göre değişim yönü — önce alış, eşitse satış kıyaslanır.
+  /// Değişim yoksa null (flash tetiklenmez).
+  PriceDirection? _changeSince(PriceQuote oldQ, PriceQuote newQ) {
+    var c = newQ.buy.compareTo(oldQ.buy);
+    if (c == 0) c = newQ.sell.compareTo(oldQ.sell);
+    if (c > 0) return PriceDirection.up;
+    if (c < 0) return PriceDirection.down;
+    return null;
+  }
+
+  @override
+  void dispose() {
+    _flash.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final quote = price.quote;
+    final colors = context.appColors;
+    final asset = widget.asset;
+    final quote = widget.price.quote;
     // Gümüş (metal) altın gibi davranır; yalnızca döviz farklı biçimlenir.
     final isCurrency = asset.category == AssetCategory.currency;
     final currencySymbol = isCurrency ? asset.unit : '';
@@ -59,8 +125,10 @@ class PriceRow extends StatelessWidget {
     // "Çeyrek"). Döviz tam adıyla kalır ("Dolar", "Sterlin").
     final displayName = isCurrency ? asset.name : asset.shortName;
 
-    return InkWell(
-      onLongPress: onLongPress,
+    // İçerik animasyondan bağımsız → bir kez kurulup AnimatedBuilder'a child
+    // olarak verilir (her karede yeniden inşa edilmez).
+    final content = InkWell(
+      onLongPress: widget.onLongPress,
       child: Padding(
         padding: const EdgeInsets.only(
           top: 12,
@@ -74,11 +142,7 @@ class PriceRow extends StatelessWidget {
             SizedBox(
               width: 14,
               child: asset.isFavorite
-                  ? Icon(
-                      AppIcons.star,
-                      size: 12,
-                      color: context.appColors.accent,
-                    )
+                  ? Icon(AppIcons.star, size: 12, color: colors.accent)
                   : null,
             ),
             AssetIcon(
@@ -91,7 +155,9 @@ class PriceRow extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _nameMaxWidth),
+                  constraints: const BoxConstraints(
+                    maxWidth: PriceRow._nameMaxWidth,
+                  ),
                   child: Text(
                     displayName,
                     maxLines: 2,
@@ -121,6 +187,22 @@ class PriceRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+
+    return AnimatedBuilder(
+      animation: _alpha,
+      builder: (context, child) {
+        final base = switch (_flashDir) {
+          PriceDirection.up => colors.up,
+          PriceDirection.down => colors.down,
+          _ => null,
+        };
+        final bg = base == null
+            ? Colors.transparent
+            : base.withValues(alpha: _alpha.value * _maxFlashAlpha);
+        return Material(color: bg, child: child);
+      },
+      child: content,
     );
   }
 }

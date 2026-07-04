@@ -19,8 +19,12 @@ class AppIcons {
   static const IconData navConverter =
       LucideIcons.arrowRightLeft; // phosphor: arrowsLeftRight
 
-  // Prices AppBar
-  static const IconData settings = LucideIcons.settings; // phosphor: gearSix
+  // Prices AppBar — tema geçişi (koyu temada güneş, açık temada ay göster).
+  static const IconData lightMode = LucideIcons.sun;
+  static const IconData darkMode = LucideIcons.moon;
+
+  // Alt navigasyon — Hakkında sekmesi
+  static const IconData info = LucideIcons.info; // phosphor: info
 
   // StaleBanner
   static const IconData staleWarning =
@@ -52,8 +56,4 @@ class AppIcons {
   // `.data` const-değil olduğundan bunlar `final` (const değil).
   static final IconData whatsapp = FontAwesomeIcons.whatsapp.data;
   static final IconData instagram = FontAwesomeIcons.instagram.data;
-  static const IconData calculator =
-      LucideIcons.calculator; // altın bozdurma sekmesi
-  static const IconData bookOpen =
-      LucideIcons.bookOpen; // ayar & milyem rehberi
 }

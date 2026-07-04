@@ -5,13 +5,11 @@ import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/database/database.dart';
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/navigation/app_transitions.dart';
+import '../../../../core/settings/settings_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/mock/asset_category.dart';
 import '../../../../shared/widgets/live_status_indicator.dart';
 import '../../../../shared/widgets/stale_banner.dart';
-import '../../../contact/presentation/pages/contact_page.dart';
-import '../../../settings/presentation/pages/settings_page.dart';
 import '../../bloc/prices_bloc.dart';
 import '../../data/models/price_with_status.dart';
 import '../widgets/price_row.dart';
@@ -64,21 +62,19 @@ class PricesView extends StatelessWidget {
                 ),
                 const Spacer(),
                 GestureDetector(
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(appPageRoute(const ContactPage())),
+                  onTap: () {
+                    // Açık ↔ koyu tema arasında geçiş yapar (Sistem seçilmiş
+                    // olsa bile artık belirgin bir seçim uygulanır).
+                    final isDark =
+                        Theme.of(context).brightness == Brightness.dark;
+                    sl<SettingsController>().themeMode = isDark
+                        ? ThemeMode.light
+                        : ThemeMode.dark;
+                  },
                   child: _AppBarIconButton(
-                    icon: AppIcons.store,
-                    colors: colors,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s2),
-                GestureDetector(
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(appPageRoute(const SettingsPage())),
-                  child: _AppBarIconButton(
-                    icon: AppIcons.settings,
+                    icon: Theme.of(context).brightness == Brightness.dark
+                        ? AppIcons.lightMode
+                        : AppIcons.darkMode,
                     colors: colors,
                   ),
                 ),
@@ -363,6 +359,7 @@ class _PriceCard extends StatelessWidget {
       if (rows.isNotEmpty) rows.add(Container(height: 1, color: dividerColor));
       rows.add(
         PriceRow(
+          key: ValueKey(asset.id),
           asset: asset,
           price: price,
           onLongPress: () =>

@@ -37,11 +37,10 @@ class _FakeApi extends TruncgilApiClient {
 TruncgilResponse _response({
   required DateTime updateDate,
   required Map<String, TruncgilQuote> rates,
-}) =>
-    TruncgilResponse(
-      meta: TruncgilMeta(updateDate: updateDate, minutesAgo: 0),
-      rates: rates,
-    );
+}) => TruncgilResponse(
+  meta: TruncgilMeta(updateDate: updateDate, minutesAgo: 0),
+  rates: rates,
+);
 
 TruncgilQuote _quote(double buy, double sell, double change) =>
     TruncgilQuote(buying: buy, selling: sell, change: change, type: 'x');
@@ -130,16 +129,18 @@ void main() {
     expect(prices.single.isStale, isFalse);
   });
 
-  test('watchPrices zaman geçişinde yeniden yayınlar (stale timer mekanizması)',
-      () async {
-    await repo.refresh();
-    final emissions = <List<PriceWithStatus>>[];
-    final sub = repo.watchPrices().listen(emissions.add);
-    // ~3 tick @40ms — DB değişmese de re-emit olmalı.
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    await sub.cancel();
-    expect(emissions.length, greaterThanOrEqualTo(2));
-  });
+  test(
+    'watchPrices zaman geçişinde yeniden yayınlar (stale timer mekanizması)',
+    () async {
+      await repo.refresh();
+      final emissions = <List<PriceWithStatus>>[];
+      final sub = repo.watchPrices().listen(emissions.add);
+      // ~3 tick @40ms — DB değişmese de re-emit olmalı.
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await sub.cancel();
+      expect(emissions.length, greaterThanOrEqualTo(2));
+    },
+  );
 
   // ---------------------------------------------------------------------------
   // Offline-first: hata DB'yi bozmaz
@@ -203,15 +204,17 @@ void main() {
   // Auto-refresh timer yaşam döngüsü
   // ---------------------------------------------------------------------------
 
-  test('startAutoRefresh periyodik refresh tetikler, stopAutoRefresh durdurur',
-      () async {
-    repo.startAutoRefresh(interval: const Duration(milliseconds: 30));
-    await Future<void>.delayed(const Duration(milliseconds: 110));
-    final countAfterStart = api.fetchCount;
-    expect(countAfterStart, greaterThanOrEqualTo(2));
+  test(
+    'startAutoRefresh periyodik refresh tetikler, stopAutoRefresh durdurur',
+    () async {
+      repo.startAutoRefresh(interval: const Duration(milliseconds: 30));
+      await Future<void>.delayed(const Duration(milliseconds: 110));
+      final countAfterStart = api.fetchCount;
+      expect(countAfterStart, greaterThanOrEqualTo(2));
 
-    repo.stopAutoRefresh();
-    await Future<void>.delayed(const Duration(milliseconds: 80));
-    expect(api.fetchCount, countAfterStart); // durdu, artmadı
-  });
+      repo.stopAutoRefresh();
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(api.fetchCount, countAfterStart); // durdu, artmadı
+    },
+  );
 }

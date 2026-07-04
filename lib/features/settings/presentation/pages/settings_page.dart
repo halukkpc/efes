@@ -7,7 +7,6 @@ import '../../../../core/navigation/app_transitions.dart';
 import '../../../../core/settings/settings_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/app_disclaimer_footer.dart';
-import '../../../bozdurma/presentation/pages/rehber_page.dart';
 import '../../../contact/presentation/pages/contact_page.dart';
 import '../../../prices/data/price_repository.dart';
 import 'privacy_page.dart';
@@ -96,13 +95,6 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
             _SectionHeader(AppStrings.settingsAbout),
-            ListTile(
-              leading: Icon(AppIcons.bookOpen, color: context.appColors.accent),
-              title: const Text(AppStrings.rehberTitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () =>
-                  Navigator.of(context).push(appPageRoute(const RehberPage())),
-            ),
             ListTile(
               title: const Text(AppStrings.settingsVersion),
               trailing: Text(

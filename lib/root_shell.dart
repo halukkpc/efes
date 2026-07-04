@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
-import 'features/bozdurma/presentation/pages/bozdurma_page.dart';
+import 'features/about/presentation/pages/about_page.dart';
 import 'features/converter/presentation/pages/converter_page.dart';
 import 'features/portfolio/presentation/pages/portfolio_page.dart';
 import 'features/prices/presentation/pages/prices_page.dart';
@@ -40,7 +40,7 @@ class _RootShellState extends State<RootShell>
     PricesPage(),
     PortfolioPage(),
     ConverterPage(),
-    BozdurmaPage(),
+    AboutPage(),
   ];
 
   void _onTap(int index) {
@@ -92,13 +92,18 @@ class _BrandBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final bg = Theme.of(context).scaffoldBackgroundColor;
+    // Marka şeridi sayfa gövdesinden görsel olarak ayrılsın diye hafif farklı
+    // bir panel tonu (controlSurface) kullanır — düz scaffold arka planı değil.
+    final bg = colors.controlSurface;
 
     return Material(
       color: bg,
       child: SafeArea(
         bottom: false,
         child: Container(
+          // Şerit tüm genişliği kaplar — yoksa Container içeriğe göre daralır,
+          // panel ortada kutu gibi kalır.
+          width: double.infinity,
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
           decoration: BoxDecoration(
@@ -110,7 +115,7 @@ class _BrandBar extends StatelessWidget {
               // Marka logosu (lotus) — dosya yoksa boş geç (çökme yok).
               Image.asset(
                 'assets/images/efes_logo.png',
-                height: 26,
+                height: 37,
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
@@ -118,9 +123,9 @@ class _BrandBar extends StatelessWidget {
               Text(
                 AppStrings.brandName,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 1.5,
+                  letterSpacing: 1.6,
                   color: colors.accent,
                 ),
               ),

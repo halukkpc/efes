@@ -28,11 +28,16 @@ class PortfolioSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Kart her iki temada da koyu (gradient) → metin/çizgi renkleri temadan
-    // BAĞIMSIZ, koyu tema tokenlarıyla sabit. Aksi halde açık temada
-    // scheme.onSurface koyu olur ve koyu-üstüne-koyu okunmaz.
-    const onCard = AppColors.dark;
-    const onCardPrimary = Color(0xFFF2F4F7);
+    // Kart tema duyarlı: koyu temada koyu gradient, açık temada beyaz yüzey.
+    // Renk tokenları aktif temadan gelir — açık temada siyah kart kalmaz.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final onCard = isDark ? AppColors.dark : AppColors.light;
+    final onCardPrimary = isDark
+        ? const Color(0xFFF2F4F7)
+        : const Color(0xFF14171C);
+    final gradientColors = isDark
+        ? const [Color(0xFF1C1F27), Color(0xFF16191F)]
+        : const [Color(0xFFFFFFFF), Color(0xFFF7F5F0)];
 
     // "₺44.323,25" → intPart: "₺44.323" + decPart: ",25"
     final formatted = formatTRY(totalValue);
@@ -47,13 +52,10 @@ class PortfolioSummaryCard extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         // Gradient arka plan — 165° yaklaşık: sağ üstten sol alta
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [
-            Color(0xFF1C1F27), // TODO: token'a taşınacak
-            Color(0xFF16191F), // TODO: token'a taşınacak
-          ],
+          colors: gradientColors,
         ),
         borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: onCard.divider, width: 1),

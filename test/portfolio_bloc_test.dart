@@ -21,10 +21,10 @@ void main() {
   tearDown(() async => db.close());
 
   PortfolioBloc build() => PortfolioBloc(
-        assetsDao: db.assetsDao,
-        portfolioItemsDao: db.portfolioItemsDao,
-        priceQuotesDao: db.priceQuotesDao,
-      );
+    assetsDao: db.assetsDao,
+    portfolioItemsDao: db.portfolioItemsDao,
+    priceQuotesDao: db.priceQuotesDao,
+  );
 
   Future<void> addItem(String assetId, double amount, double avgCost) =>
       db.portfolioItemsDao.insertItem(
@@ -74,10 +74,16 @@ void main() {
     },
     expect: () => [
       isA<PortfolioLoading>(),
-      isA<PortfolioLoaded>()
-          .having((s) => s.totalValueTry, 'totalValueTry', 1000.0),
-      isA<PortfolioLoaded>()
-          .having((s) => s.totalValueTry, 'totalValueTry', 2000.0),
+      isA<PortfolioLoaded>().having(
+        (s) => s.totalValueTry,
+        'totalValueTry',
+        1000.0,
+      ),
+      isA<PortfolioLoaded>().having(
+        (s) => s.totalValueTry,
+        'totalValueTry',
+        2000.0,
+      ),
     ],
   );
 

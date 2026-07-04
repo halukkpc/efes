@@ -13,7 +13,7 @@ import 'package:efes/features/prices/data/price_repository.dart';
 /// DB'nin yaşam döngüsü test'e aittir (bu sahte kapatmaz).
 class FakePriceRepository extends PriceRepository {
   FakePriceRepository(PriceQuotesDao dao)
-      : super(dao: dao, api: TruncgilApiClient());
+    : super(dao: dao, api: TruncgilApiClient());
 
   final _controller = StreamController<List<PriceWithStatus>>.broadcast();
 

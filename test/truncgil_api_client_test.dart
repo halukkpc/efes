@@ -41,15 +41,33 @@ void main() {
       final eur = response.rates['EUR']!;
 
       // ignore: avoid_print
-      print('USD  alış: ${usd.buying}  satış: ${usd.selling}  değişim: %${usd.change}');
+      print(
+        'USD  alış: ${usd.buying}  satış: ${usd.selling}  değişim: %${usd.change}',
+      );
       // ignore: avoid_print
-      print('GRA  alış: ${gra.buying}  satış: ${gra.selling}  değişim: %${gra.change}');
+      print(
+        'GRA  alış: ${gra.buying}  satış: ${gra.selling}  değişim: %${gra.change}',
+      );
       // ignore: avoid_print
-      print('EUR  alış: ${eur.buying}  satış: ${eur.selling}  değişim: %${eur.change}');
+      print(
+        'EUR  alış: ${eur.buying}  satış: ${eur.selling}  değişim: %${eur.change}',
+      );
 
-      expect(usd.selling, greaterThan(30), reason: 'USD/TRY < 30, gerçekçi değil');
-      expect(gra.selling, greaterThan(3000), reason: 'Gram altın < 3000 TL, gerçekçi değil');
-      expect(eur.selling, greaterThan(30), reason: 'EUR/TRY < 30, gerçekçi değil');
+      expect(
+        usd.selling,
+        greaterThan(30),
+        reason: 'USD/TRY < 30, gerçekçi değil',
+      );
+      expect(
+        gra.selling,
+        greaterThan(3000),
+        reason: 'Gram altın < 3000 TL, gerçekçi değil',
+      );
+      expect(
+        eur.selling,
+        greaterThan(30),
+        reason: 'EUR/TRY < 30, gerçekçi değil',
+      );
     });
   });
 }

@@ -15,39 +15,17 @@ class AppStrings {
   static const tabPrices = 'Fiyatlar';
   static const tabPortfolio = 'Portföy';
   static const tabConverter = 'Çevirici';
-  static const tabBozdurma = 'Bozdurma';
+  static const tabAbout = 'Hakkında';
 
-  // Altın bozdurma hesap makinesi
-  static const bozdurmaTitle = 'Altın Bozdurma';
-  static const bozdurmaAyarLabel = 'Ayar';
-  static const bozdurmaAmountLabel = 'Gram miktarı';
-  static const bozdurmaAmountHint = 'örn. 12,5';
-  static const bozdurmaResultLabel = 'Tahmini karşılığı';
-  static const bozdurmaWaiting = 'Fiyat bekleniyor…';
-  static const bozdurmaReferenceLabel = '24 ayar has alış';
-  static const bozdurmaNote =
-      'Tahmini piyasa karşılığıdır; kuyumcu işçilik ve fire düşebilir. '
-      'Kesin değer için mağazaya danışın.';
-  static const bozdurmaMilyemSuffix = 'milyem';
-
-  // Ayar & Milyem rehberi
-  static const rehberTitle = 'Ayar & Milyem Rehberi';
-  static const rehberTableAyar = 'Ayar';
-  static const rehberTableMilyem = 'Milyem';
-  static const rehberTableNote = 'Açıklama';
-  static const rehberIntro =
-      'Altının saflığı "ayar" ve "milyem" ile ölçülür. Bu rehber, hangi ayarın '
-      'ne kadar saf altın içerdiğini gösterir.';
-  static const rehberAyarBody =
-      'Ayar, altının saflığını 24 üzerinden anlatır. 24 ayar saf altındır; '
-      '22 ayar, 24 birimin 22\'si altın, kalanı alaşım demektir. Ayar düştükçe '
-      'altın oranı ve değer azalır.';
-  static const rehberMilyemBody =
-      'Milyem, saflığı binde olarak verir. 24 ayar ≈ 1000 milyem, 22 ayar = 916 '
-      'milyem (binde 916 altın). Kuyumcular hesabı genelde milyem üzerinden yapar.';
-  static const rehberHasBody =
-      'Has altın, ulaşılabilen en saf altındır (24 ayar). Gram altın ve tüm '
-      'ayarlı ürünlerin değeri has altın fiyatından türetilir.';
+  // Hakkında sayfası — Efes Kuyumculuk tanıtımı
+  static const aboutTitle = 'Hakkında';
+  static const aboutHeading = 'Hakkımızda';
+  static const aboutBody =
+      'Efes Kuyumculuk, Adana Kuruköprü\'de altın ve döviz alım-satımıyla '
+      'hizmet veren köklü bir kuyumcudur. Güler yüzlü ve güvenilir hizmet '
+      'anlayışıyla, güncel altın ve döviz fiyatlarını takip etmeniz için '
+      'buradayız. Aşağıdan bize kolayca ulaşabilir, konumumuza ve çalışma '
+      'saatlerimize göz atabilirsiniz.';
 
   // Fiyatlar sayfası
   static const pricesAppBarTitle =
@@ -79,10 +57,8 @@ class AppStrings {
       'Portföy'; // tabPortfolio ile aynı değer, farklı bağlam
   static const portfolioTotalValue = 'Toplam Portföy Değeri';
   static const portfolioTotalCost = 'Toplam maliyet';
-  static const portfolioToday =
-      'Bugün'; // (kullanılmıyor — bkz. portfolioProfitLoss)
-  // "Bugün" günlük değişimi ima ediyordu; API önceki gün kapanışı vermediğinden
-  // gösterilen değer toplam kâr/zarar. Dürüst etiket:
+  // Günlük değişim değil; API önceki gün kapanışı vermediğinden gösterilen değer
+  // toplam kâr/zarar (dürüst etiket).
   static const portfolioProfitLoss = 'Kâr/Zarar';
   static const portfolioErrorTitle = 'Portföy yüklenemedi';
   static const portfolioMyAssets = 'VARLIKLARIM';
@@ -137,7 +113,6 @@ class AppStrings {
   // İletişim sayfası (mağaza bilgileri)
   static const settingsContact = 'İletişim';
   static const contactTitle = 'İletişim';
-  static const contactAddressLabel = 'Adres';
   static const contactPhoneLabel = 'Telefon';
   static const contactHoursLabel = 'Çalışma Saatleri';
   static const contactOpenNow = 'Şu anda açık';
@@ -151,10 +126,6 @@ class AppStrings {
 
   // Çevirici sayfası
   static const converterAppBarTitle = 'Çevirici';
-  static const converterFromLabel = 'Gram Altın';
-  static const converterToLabel = 'Türk Lirası';
-  static const converterUnitGram = 'gram';
-  static const converterUnitTry = '₺ TRY';
   // Çeviride seçilebilir TRY (sentetik varlık — DB'de yok, pivot=1.0).
   static const converterTryName = 'Türk Lirası';
   static const converterTryShort = 'TRY';

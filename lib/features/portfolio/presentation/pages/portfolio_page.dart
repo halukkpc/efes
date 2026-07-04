@@ -5,11 +5,9 @@ import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/database/database.dart';
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/navigation/app_transitions.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../prices/presentation/widgets/price_section_header.dart';
 import '../../../prices/presentation/widgets/price_skeleton_row.dart';
-import '../../../settings/presentation/pages/settings_page.dart';
 import '../../bloc/portfolio_bloc.dart';
 import '../widgets/add_portfolio_item_sheet.dart';
 import '../widgets/edit_portfolio_item_sheet.dart';
@@ -97,17 +95,6 @@ class PortfolioView extends StatelessWidget {
           AppStrings.portfolioAppBarTitle,
           style: AppTypography.screenTitle(scheme.onSurface),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.s4),
-            child: GestureDetector(
-              onTap: () => Navigator.of(
-                context,
-              ).push(appPageRoute(const SettingsPage())),
-              child: _IconButton(icon: AppIcons.settings, colors: colors),
-            ),
-          ),
-        ],
       ),
       body: BlocBuilder<PortfolioBloc, PortfolioState>(
         builder: (context, state) {
@@ -375,27 +362,6 @@ class _SummarySkeleton extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _IconButton extends StatelessWidget {
-  final IconData icon;
-  final AppColors colors;
-
-  const _IconButton({required this.icon, required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: colors.controlSurface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.divider, width: 1),
-      ),
-      child: Icon(icon, size: 20, color: colors.textSecondary),
     );
   }
 }

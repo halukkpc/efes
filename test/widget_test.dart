@@ -44,16 +44,6 @@ class _StubConverterBloc extends ConverterBloc {
   void add(ConverterEvent event) {}
 }
 
-/// BozdurmaPage (4. sekme) has_altin fiyatını drift STREAM'inden dinler; bu da
-/// FakeAsync'te asılı timer bırakır. Smoke test'te akışı boş/timer'sız stub'la
-/// (bozdurma hesabı ileride ayrı bir testte doğrulanabilir).
-class _StubPriceQuotesDao extends PriceQuotesDao {
-  _StubPriceQuotesDao(super.db);
-
-  @override
-  Stream<PriceQuote?> watchByAssetId(String assetId) => Stream.value(null);
-}
-
 void main() {
   late AppDatabase db;
 
@@ -63,8 +53,7 @@ void main() {
     await db.assetsDao.seedIfEmpty(kSeedAssets);
     sl.registerSingleton<AppDatabase>(db);
     sl.registerSingleton<AssetsDao>(db.assetsDao);
-    // BozdurmaPage (4. sekme) has_altin fiyatını buradan dinler — timer'sız stub.
-    sl.registerSingleton<PriceQuotesDao>(_StubPriceQuotesDao(db));
+    sl.registerSingleton<PriceQuotesDao>(db.priceQuotesDao);
     sl.registerFactory<PricesBloc>(
       () => PricesBloc(FakePriceRepository(db.priceQuotesDao), db.assetsDao),
     );
@@ -88,7 +77,7 @@ void main() {
     expect(find.text(AppStrings.tabPrices), findsWidgets);
     expect(find.text(AppStrings.tabPortfolio), findsWidgets);
     expect(find.text(AppStrings.tabConverter), findsWidgets);
-    expect(find.text(AppStrings.tabBozdurma), findsWidgets);
+    expect(find.text(AppStrings.tabAbout), findsWidgets);
     // Marka şeridi her sekmede görünür.
     expect(find.text(AppStrings.brandName), findsWidgets);
   });

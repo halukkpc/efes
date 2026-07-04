@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 /// Platform varsayılanı yerine yumuşak fade (+ küçük yukarı kayma) kullanılır;
 /// abartısız ama "cilalı" bir his verir.
 
-/// Alt sayfa push'ları (Ayarlar, İletişim, Rehber, Gizlilik…) için:
+/// Alt sayfa push'ları (Ayarlar, İletişim, Gizlilik…) için:
 /// hafif fade + çok küçük yukarı kayma.
 Route<T> appPageRoute<T>(Widget page) => PageRouteBuilder<T>(
   transitionDuration: const Duration(milliseconds: 260),

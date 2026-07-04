@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fiyat verisi Truncgil API'sinden çekilir. Bu izin TÜM build'lerde (debug
+         + release) gerekli; Flutter varsayılanı yalnızca debug manifest'ine
+         eklediğinden release APK'da veri gelmiyordu. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="efes"
+        android:label="Efes Kuyumculuk"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

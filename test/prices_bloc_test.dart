@@ -15,17 +15,17 @@ import 'package:efes/shared/mock/price_direction.dart';
 import 'helpers/fake_price_repository.dart';
 
 PriceWithStatus _samplePrice({bool isStale = false}) => PriceWithStatus(
-      quote: PriceQuote(
-        assetId: 'usd_try',
-        buy: 46.5,
-        sell: 46.6,
-        changePercent: 0.3,
-        changeDirection: PriceDirection.up,
-        updatedAt: DateTime(2026, 7, 1, 12),
-        source: 'truncgil',
-      ),
-      isStale: isStale,
-    );
+  quote: PriceQuote(
+    assetId: 'usd_try',
+    buy: 46.5,
+    sell: 46.6,
+    changePercent: 0.3,
+    changeDirection: PriceDirection.up,
+    updatedAt: DateTime(2026, 7, 1, 12),
+    source: 'truncgil',
+  ),
+  isStale: isStale,
+);
 
 void main() {
   late AppDatabase db;
@@ -96,8 +96,9 @@ void main() {
   blocTest<PricesBloc, PricesState>(
     'RefreshFailure + DB verisi varken PricesLoaded korunur (offline-first)',
     build: () {
-      fakeRepo.refreshResult =
-          const RefreshFailure(TruncgilApiException('İnternet bağlantısı yok'));
+      fakeRepo.refreshResult = const RefreshFailure(
+        TruncgilApiException('İnternet bağlantısı yok'),
+      );
       return PricesBloc(fakeRepo, db.assetsDao);
     },
     seed: () => PricesLoaded(prices: [_samplePrice()], assets: const []),
@@ -111,15 +112,19 @@ void main() {
   blocTest<PricesBloc, PricesState>(
     'RefreshFailure + veri yokken PricesError',
     build: () {
-      fakeRepo.refreshResult =
-          const RefreshFailure(TruncgilApiException('İnternet bağlantısı yok'));
+      fakeRepo.refreshResult = const RefreshFailure(
+        TruncgilApiException('İnternet bağlantısı yok'),
+      );
       return PricesBloc(fakeRepo, db.assetsDao);
     },
     // seed yok — state PricesInitial (gösterecek veri yok).
     act: (bloc) => bloc.add(const PricesRefreshRequested()),
     expect: () => [
-      isA<PricesError>()
-          .having((s) => s.message, 'message', 'İnternet bağlantısı yok'),
+      isA<PricesError>().having(
+        (s) => s.message,
+        'message',
+        'İnternet bağlantısı yok',
+      ),
     ],
   );
 

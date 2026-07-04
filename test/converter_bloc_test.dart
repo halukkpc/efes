@@ -194,7 +194,9 @@ void main() {
       await seedPrices();
       bloc.add(const ConverterSubscriptionRequested());
       await Future<void>.delayed(const Duration(milliseconds: 60));
-      bloc.add(const ConverterToAssetChanged(assetId: ConverterBloc.tryAssetId));
+      bloc.add(
+        const ConverterToAssetChanged(assetId: ConverterBloc.tryAssetId),
+      );
       await Future<void>.delayed(const Duration(milliseconds: 20));
     },
     expect: () => [

@@ -5,7 +5,7 @@ import '../../core/constants/app_icons.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Alt navigasyon — 4 sekme: Fiyatlar, Portföy, Çevirici, Bozdurma.
+/// Alt navigasyon — 4 sekme: Fiyatlar, Portföy, Çevirici, Hakkında.
 /// Üst kenarda 1px divider, ~78px yükseklik + alt safe area.
 class AppBottomNav extends StatelessWidget {
   final int currentIndex;
@@ -66,8 +66,8 @@ class AppBottomNav extends StatelessWidget {
               onTap: () => onTap(2),
             ),
             _NavItem(
-              icon: AppIcons.calculator,
-              label: AppStrings.tabBozdurma,
+              icon: AppIcons.info,
+              label: AppStrings.tabAbout,
               active: currentIndex == 3,
               activeColor: colors.accent,
               inactiveColor: _inactiveColor,

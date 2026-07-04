@@ -30,11 +30,9 @@ class TruncgilApiClient {
 
   static String _dioMessage(DioException e) => switch (e.type) {
     DioExceptionType.connectionTimeout ||
-    DioExceptionType.receiveTimeout =>
-      'Bağlantı zaman aşımına uğradı',
+    DioExceptionType.receiveTimeout => 'Bağlantı zaman aşımına uğradı',
     DioExceptionType.connectionError => 'İnternet bağlantısı yok',
-    DioExceptionType.badResponse =>
-      'Sunucu hatası (${e.response?.statusCode})',
+    DioExceptionType.badResponse => 'Sunucu hatası (${e.response?.statusCode})',
     _ => 'Ağ hatası: ${e.message}',
   };
 }

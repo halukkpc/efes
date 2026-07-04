@@ -42,8 +42,9 @@ class TruncgilResponse {
     if (rawRates is Map<String, dynamic>) {
       for (final entry in rawRates.entries) {
         if (entry.value is Map<String, dynamic>) {
-          rates[entry.key] =
-              TruncgilQuote.fromJson(entry.value as Map<String, dynamic>);
+          rates[entry.key] = TruncgilQuote.fromJson(
+            entry.value as Map<String, dynamic>,
+          );
         }
       }
     }

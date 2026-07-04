@@ -41,8 +41,14 @@ final class PortfolioLoaded extends PortfolioState {
   });
 
   @override
-  List<Object?> get props =>
-      [assets, items, priceMap, totalValueTry, totalCostTry, todayChangeTry];
+  List<Object?> get props => [
+    assets,
+    items,
+    priceMap,
+    totalValueTry,
+    totalCostTry,
+    todayChangeTry,
+  ];
 }
 
 final class PortfolioError extends PortfolioState {
