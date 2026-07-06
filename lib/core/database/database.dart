@@ -9,23 +9,18 @@ import '../../shared/mock/asset_category.dart';
 import '../../shared/mock/price_direction.dart';
 import 'converters.dart';
 import 'tables/assets_table.dart';
-import 'tables/portfolio_items_table.dart';
 import 'tables/price_quotes_table.dart';
 
 part 'database.g.dart';
 part 'daos/assets_dao.dart';
-part 'daos/portfolio_items_dao.dart';
 part 'daos/price_quotes_dao.dart';
 
-@DriftDatabase(
-  tables: [Assets, PriceQuotes, PortfolioItems],
-  daos: [AssetsDao, PriceQuotesDao, PortfolioItemsDao],
-)
+@DriftDatabase(tables: [Assets, PriceQuotes], daos: [AssetsDao, PriceQuotesDao])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -85,6 +80,83 @@ class AppDatabase extends _$AppDatabase {
         await (delete(
           assets,
         )..where((a) => a.id.isIn(kRemovedGoldAssetIdsV8))).go();
+      }
+      // v9: fiyat kaynağı altinapi'ye geçti — İkibuçuk/Beşli'nin yeni kaynakta
+      // karşılığı yok, mevcut kurulumlardan silinir.
+      if (from < 9) {
+        await (delete(
+          priceQuotes,
+        )..where((q) => q.assetId.isIn(kRemovedGoldAssetIdsV9))).go();
+        await (delete(
+          assets,
+        )..where((a) => a.id.isIn(kRemovedGoldAssetIdsV9))).go();
+      }
+      // v10: Truncgil'e tamamen veda edildi (sadece altinapi) — işçilikli
+      // Gram Altın'ın altinapi'de karşılığı yok, mevcut kurulumlardan silinir.
+      if (from < 10) {
+        await (delete(
+          priceQuotes,
+        )..where((q) => q.assetId.isIn(kRemovedGoldAssetIdsV10))).go();
+        await (delete(
+          assets,
+        )..where((a) => a.id.isIn(kRemovedGoldAssetIdsV10))).go();
+      }
+      // v11: Portföy özelliği kaldırıldı — tablo tamamen siliniyor.
+      if (from < 11) {
+        await m.deleteTable('portfolio_items');
+      }
+      // v12: Birim kartı yeniden düzenlendi — Ata ve Ons kaldırıldı; 1GR24K
+      // (Gautry ile aynı HAS verisini okuyan ikinci satır) eklendi; tüm
+      // birim/döviz etiketleri büyük harfe çevrildi. Çalışma zamanında
+      // `toUpperCase()` KULLANILMIYOR — Türkçe i/İ ayrımını bilmediği için
+      // yanlış sonuç verir (örn. "Sterlin" → "STERLIN" olurdu, doğrusu
+      // "STERLİN"); bu yüzden veride doğrudan büyük harf yazılıyor.
+      if (from < 12) {
+        await (delete(
+          priceQuotes,
+        )..where((q) => q.assetId.isIn(kRemovedGoldAssetIdsV12))).go();
+        await (delete(
+          assets,
+        )..where((a) => a.id.isIn(kRemovedGoldAssetIdsV12))).go();
+        await into(
+          assets,
+        ).insert(kAyar24Asset, mode: InsertMode.insertOrIgnore);
+        await (update(assets)..where((a) => a.id.equals('has_altin'))).write(
+          const AssetsCompanion(shortName: Value('GAUTRY')),
+        );
+        await (update(assets)..where((a) => a.id.equals('ceyrek'))).write(
+          const AssetsCompanion(shortName: Value('ÇEYREK')),
+        );
+        await (update(assets)..where((a) => a.id.equals('yarim'))).write(
+          const AssetsCompanion(shortName: Value('YARIM')),
+        );
+        await (update(assets)..where((a) => a.id.equals('tam'))).write(
+          const AssetsCompanion(shortName: Value('TÜM')),
+        );
+        await (update(assets)..where((a) => a.id.equals('ayar_22'))).write(
+          const AssetsCompanion(shortName: Value('1GR22K')),
+        );
+        await (update(assets)..where((a) => a.id.equals('gumus'))).write(
+          const AssetsCompanion(shortName: Value('GÜMÜŞ')),
+        );
+        await (update(assets)..where((a) => a.id.equals('usd_try'))).write(
+          const AssetsCompanion(name: Value('DOLAR')),
+        );
+        await (update(assets)..where((a) => a.id.equals('eur_try'))).write(
+          const AssetsCompanion(name: Value('EURO')),
+        );
+        await (update(assets)..where((a) => a.id.equals('gbp_try'))).write(
+          const AssetsCompanion(name: Value('STERLİN')),
+        );
+        await batch((b) {
+          kUnitSortOrderV12.forEach((id, order) {
+            b.update(
+              assets,
+              AssetsCompanion(sortOrder: Value(order)),
+              where: (a) => a.id.equals(id),
+            );
+          });
+        });
       }
     },
   );

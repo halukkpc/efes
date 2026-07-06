@@ -115,12 +115,10 @@ class _PriceRowState extends State<PriceRow>
     // Gümüş (metal) altın gibi davranır; yalnızca döviz farklı biçimlenir.
     final isCurrency = asset.category == AssetCategory.currency;
     final currencySymbol = isCurrency ? asset.unit : '';
-    // Ons altın uluslararası olarak dolar bazında kote edilir → $ ile gösterilir.
-    final isOns = asset.id == 'ons';
     // Döviz makası çok küçük → 4 ondalık; altın/gümüş büyük → 2 ondalık.
-    final String Function(double) fmtPrice = isOns
-        ? formatUSD
-        : (isCurrency ? formatTRY4 : formatTRY);
+    final String Function(double) fmtPrice = isCurrency
+        ? formatTRY4
+        : formatTRY;
     // Altın/Gümüş kartında maden adı başlıkta zaten var → kısa ad ("Gram",
     // "Çeyrek"). Döviz tam adıyla kalır ("Dolar", "Sterlin").
     final displayName = isCurrency ? asset.name : asset.shortName;
@@ -177,12 +175,14 @@ class _PriceRowState extends State<PriceRow>
               value: fmtPrice(quote.buy),
               percent: quote.changePercent,
               direction: quote.changeDirection,
+              hasChangeData: quote.source == 'truncgil',
             ),
             const SizedBox(width: AppSpacing.s2),
             _PriceColumn(
               value: fmtPrice(quote.sell),
               percent: quote.changePercent,
               direction: quote.changeDirection,
+              hasChangeData: quote.source == 'truncgil',
             ),
           ],
         ),
@@ -213,10 +213,16 @@ class _PriceColumn extends StatelessWidget {
   final double percent;
   final PriceDirection direction;
 
+  /// false ise kaynak günlük % değişim vermiyor demektir (bkz.
+  /// PriceRepository._sourceOf) — uydurma bir yüzde göstermek yerine "–"
+  /// gösterilir, kullanıcı yanıltılmaz.
+  final bool hasChangeData;
+
   const _PriceColumn({
     required this.value,
     required this.percent,
     required this.direction,
+    required this.hasChangeData,
   });
 
   @override
@@ -255,11 +261,11 @@ class _PriceColumn extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            '$arrow $sign${formatPercent(percent)}',
+            hasChangeData ? '$arrow $sign${formatPercent(percent)}' : '–',
             style: GoogleFonts.jetBrainsMono(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: color,
+              color: hasChangeData ? color : colors.textSecondary,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),

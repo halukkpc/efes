@@ -104,8 +104,8 @@ class SettingsPage extends StatelessWidget {
             ),
             const ListTile(
               title: Text(AppStrings.settingsDataSource),
-              subtitle: Text('finance.truncgil.com'),
-              trailing: Text('Truncgil'),
+              subtitle: Text('altinapi.com'),
+              trailing: Text('altinapi'),
             ),
             ListTile(
               title: const Text(AppStrings.settingsPrivacy),

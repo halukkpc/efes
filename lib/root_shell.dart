@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'core/constants/app_strings.dart';
+import 'core/constants/shop_info.dart';
 import 'core/theme/app_theme.dart';
 import 'features/about/presentation/pages/about_page.dart';
-import 'features/converter/presentation/pages/converter_page.dart';
-import 'features/portfolio/presentation/pages/portfolio_page.dart';
 import 'features/prices/presentation/pages/prices_page.dart';
 import 'shared/widgets/app_bottom_nav.dart';
 import 'shared/widgets/app_disclaimer_footer.dart';
 
 /// Uygulama kabuğu — en üstte marka şeridi, altında alt navigasyon ve sekmeler.
 /// Sayfalar IndexedStack ile saklanır (sekme değişiminde state korunur).
+///
+/// Alt navigasyonun 4 sekmesinden yalnızca 2'si gerçek sayfa (Fiyatlar,
+/// Hakkında) — Instagram ve Harita sekmeleri harici uygulama/tarayıcı açar,
+/// IndexedStack'te karşılığı yoktur (bkz. _onTap, _pageIndexFor).
 class RootShell extends StatefulWidget {
   const RootShell({super.key});
 
@@ -36,17 +40,40 @@ class _RootShellState extends State<RootShell>
     curve: Curves.easeOut,
   );
 
-  static const _pages = <Widget>[
-    PricesPage(),
-    PortfolioPage(),
-    ConverterPage(),
-    AboutPage(),
-  ];
+  static const _pages = <Widget>[PricesPage(), AboutPage()];
 
-  void _onTap(int index) {
+  /// Alt navigasyonun görsel sekme indeksi (0-3) → IndexedStack indeksi.
+  /// Sadece 0 (Fiyatlar) ve 3 (Hakkında) gerçek sayfa; [_currentIndex] bu
+  /// yüzden yalnızca 0 ya da 3 olur.
+  int get _pageIndex => _currentIndex == 3 ? 1 : 0;
+
+  Future<void> _onTap(int index) async {
+    switch (index) {
+      case 1: // Instagram — harici uygulama/tarayıcı, sayfa değişmez.
+        await _launch(ShopInfo.instagramUri);
+        return;
+      case 2: // Harita — harici Google Maps, sayfa değişmez.
+        await _launch(ShopInfo.mapsUri);
+        return;
+    }
     if (index == _currentIndex) return;
     setState(() => _currentIndex = index);
     _fade.forward(from: 0);
+  }
+
+  Future<void> _launch(Uri uri) async {
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && mounted) _showLaunchError();
+    } catch (_) {
+      if (mounted) _showLaunchError();
+    }
+  }
+
+  void _showLaunchError() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text(AppStrings.contactLaunchError)),
+    );
   }
 
   @override
@@ -69,7 +96,7 @@ class _RootShellState extends State<RootShell>
               removeTop: true,
               child: FadeTransition(
                 opacity: _fadeAnim,
-                child: IndexedStack(index: _currentIndex, children: _pages),
+                child: IndexedStack(index: _pageIndex, children: _pages),
               ),
             ),
           ),

@@ -935,386 +935,20 @@ class PriceQuotesCompanion extends UpdateCompanion<PriceQuote> {
   }
 }
 
-class $PortfolioItemsTable extends PortfolioItems
-    with TableInfo<$PortfolioItemsTable, PortfolioItem> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $PortfolioItemsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _assetIdMeta = const VerificationMeta(
-    'assetId',
-  );
-  @override
-  late final GeneratedColumn<String> assetId = GeneratedColumn<String>(
-    'asset_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES assets (id)',
-    ),
-  );
-  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
-  @override
-  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
-    'amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _avgCostTryMeta = const VerificationMeta(
-    'avgCostTry',
-  );
-  @override
-  late final GeneratedColumn<double> avgCostTry = GeneratedColumn<double>(
-    'avg_cost_try',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _addedAtMeta = const VerificationMeta(
-    'addedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
-    'added_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    assetId,
-    amount,
-    avgCostTry,
-    addedAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'portfolio_items';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<PortfolioItem> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('asset_id')) {
-      context.handle(
-        _assetIdMeta,
-        assetId.isAcceptableOrUnknown(data['asset_id']!, _assetIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_assetIdMeta);
-    }
-    if (data.containsKey('amount')) {
-      context.handle(
-        _amountMeta,
-        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_amountMeta);
-    }
-    if (data.containsKey('avg_cost_try')) {
-      context.handle(
-        _avgCostTryMeta,
-        avgCostTry.isAcceptableOrUnknown(
-          data['avg_cost_try']!,
-          _avgCostTryMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_avgCostTryMeta);
-    }
-    if (data.containsKey('added_at')) {
-      context.handle(
-        _addedAtMeta,
-        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_addedAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  PortfolioItem map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return PortfolioItem(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      assetId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}asset_id'],
-      )!,
-      amount: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}amount'],
-      )!,
-      avgCostTry: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}avg_cost_try'],
-      )!,
-      addedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}added_at'],
-      )!,
-    );
-  }
-
-  @override
-  $PortfolioItemsTable createAlias(String alias) {
-    return $PortfolioItemsTable(attachedDatabase, alias);
-  }
-}
-
-class PortfolioItem extends DataClass implements Insertable<PortfolioItem> {
-  final int id;
-  final String assetId;
-  final double amount;
-  final double avgCostTry;
-  final DateTime addedAt;
-  const PortfolioItem({
-    required this.id,
-    required this.assetId,
-    required this.amount,
-    required this.avgCostTry,
-    required this.addedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['asset_id'] = Variable<String>(assetId);
-    map['amount'] = Variable<double>(amount);
-    map['avg_cost_try'] = Variable<double>(avgCostTry);
-    map['added_at'] = Variable<DateTime>(addedAt);
-    return map;
-  }
-
-  PortfolioItemsCompanion toCompanion(bool nullToAbsent) {
-    return PortfolioItemsCompanion(
-      id: Value(id),
-      assetId: Value(assetId),
-      amount: Value(amount),
-      avgCostTry: Value(avgCostTry),
-      addedAt: Value(addedAt),
-    );
-  }
-
-  factory PortfolioItem.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return PortfolioItem(
-      id: serializer.fromJson<int>(json['id']),
-      assetId: serializer.fromJson<String>(json['assetId']),
-      amount: serializer.fromJson<double>(json['amount']),
-      avgCostTry: serializer.fromJson<double>(json['avgCostTry']),
-      addedAt: serializer.fromJson<DateTime>(json['addedAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'assetId': serializer.toJson<String>(assetId),
-      'amount': serializer.toJson<double>(amount),
-      'avgCostTry': serializer.toJson<double>(avgCostTry),
-      'addedAt': serializer.toJson<DateTime>(addedAt),
-    };
-  }
-
-  PortfolioItem copyWith({
-    int? id,
-    String? assetId,
-    double? amount,
-    double? avgCostTry,
-    DateTime? addedAt,
-  }) => PortfolioItem(
-    id: id ?? this.id,
-    assetId: assetId ?? this.assetId,
-    amount: amount ?? this.amount,
-    avgCostTry: avgCostTry ?? this.avgCostTry,
-    addedAt: addedAt ?? this.addedAt,
-  );
-  PortfolioItem copyWithCompanion(PortfolioItemsCompanion data) {
-    return PortfolioItem(
-      id: data.id.present ? data.id.value : this.id,
-      assetId: data.assetId.present ? data.assetId.value : this.assetId,
-      amount: data.amount.present ? data.amount.value : this.amount,
-      avgCostTry: data.avgCostTry.present
-          ? data.avgCostTry.value
-          : this.avgCostTry,
-      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('PortfolioItem(')
-          ..write('id: $id, ')
-          ..write('assetId: $assetId, ')
-          ..write('amount: $amount, ')
-          ..write('avgCostTry: $avgCostTry, ')
-          ..write('addedAt: $addedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(id, assetId, amount, avgCostTry, addedAt);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is PortfolioItem &&
-          other.id == this.id &&
-          other.assetId == this.assetId &&
-          other.amount == this.amount &&
-          other.avgCostTry == this.avgCostTry &&
-          other.addedAt == this.addedAt);
-}
-
-class PortfolioItemsCompanion extends UpdateCompanion<PortfolioItem> {
-  final Value<int> id;
-  final Value<String> assetId;
-  final Value<double> amount;
-  final Value<double> avgCostTry;
-  final Value<DateTime> addedAt;
-  const PortfolioItemsCompanion({
-    this.id = const Value.absent(),
-    this.assetId = const Value.absent(),
-    this.amount = const Value.absent(),
-    this.avgCostTry = const Value.absent(),
-    this.addedAt = const Value.absent(),
-  });
-  PortfolioItemsCompanion.insert({
-    this.id = const Value.absent(),
-    required String assetId,
-    required double amount,
-    required double avgCostTry,
-    required DateTime addedAt,
-  }) : assetId = Value(assetId),
-       amount = Value(amount),
-       avgCostTry = Value(avgCostTry),
-       addedAt = Value(addedAt);
-  static Insertable<PortfolioItem> custom({
-    Expression<int>? id,
-    Expression<String>? assetId,
-    Expression<double>? amount,
-    Expression<double>? avgCostTry,
-    Expression<DateTime>? addedAt,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (assetId != null) 'asset_id': assetId,
-      if (amount != null) 'amount': amount,
-      if (avgCostTry != null) 'avg_cost_try': avgCostTry,
-      if (addedAt != null) 'added_at': addedAt,
-    });
-  }
-
-  PortfolioItemsCompanion copyWith({
-    Value<int>? id,
-    Value<String>? assetId,
-    Value<double>? amount,
-    Value<double>? avgCostTry,
-    Value<DateTime>? addedAt,
-  }) {
-    return PortfolioItemsCompanion(
-      id: id ?? this.id,
-      assetId: assetId ?? this.assetId,
-      amount: amount ?? this.amount,
-      avgCostTry: avgCostTry ?? this.avgCostTry,
-      addedAt: addedAt ?? this.addedAt,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (assetId.present) {
-      map['asset_id'] = Variable<String>(assetId.value);
-    }
-    if (amount.present) {
-      map['amount'] = Variable<double>(amount.value);
-    }
-    if (avgCostTry.present) {
-      map['avg_cost_try'] = Variable<double>(avgCostTry.value);
-    }
-    if (addedAt.present) {
-      map['added_at'] = Variable<DateTime>(addedAt.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('PortfolioItemsCompanion(')
-          ..write('id: $id, ')
-          ..write('assetId: $assetId, ')
-          ..write('amount: $amount, ')
-          ..write('avgCostTry: $avgCostTry, ')
-          ..write('addedAt: $addedAt')
-          ..write(')'))
-        .toString();
-  }
-}
-
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $AssetsTable assets = $AssetsTable(this);
   late final $PriceQuotesTable priceQuotes = $PriceQuotesTable(this);
-  late final $PortfolioItemsTable portfolioItems = $PortfolioItemsTable(this);
   late final AssetsDao assetsDao = AssetsDao(this as AppDatabase);
   late final PriceQuotesDao priceQuotesDao = PriceQuotesDao(
-    this as AppDatabase,
-  );
-  late final PortfolioItemsDao portfolioItemsDao = PortfolioItemsDao(
     this as AppDatabase,
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [
-    assets,
-    priceQuotes,
-    portfolioItems,
-  ];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [assets, priceQuotes];
 }
 
 typedef $$AssetsTableCreateCompanionBuilder =
@@ -1357,24 +991,6 @@ final class $$AssetsTableReferences
     ).filter((f) => f.assetId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_priceQuotesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$PortfolioItemsTable, List<PortfolioItem>>
-  _portfolioItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.portfolioItems,
-    aliasName: 'assets__id__portfolio_items__asset_id',
-  );
-
-  $$PortfolioItemsTableProcessedTableManager get portfolioItemsRefs {
-    final manager = $$PortfolioItemsTableTableManager(
-      $_db,
-      $_db.portfolioItems,
-    ).filter((f) => f.assetId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_portfolioItemsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1442,31 +1058,6 @@ class $$AssetsTableFilterComposer
           }) => $$PriceQuotesTableFilterComposer(
             $db: $db,
             $table: $db.priceQuotes,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> portfolioItemsRefs(
-    Expression<bool> Function($$PortfolioItemsTableFilterComposer f) f,
-  ) {
-    final $$PortfolioItemsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.portfolioItems,
-      getReferencedColumn: (t) => t.assetId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PortfolioItemsTableFilterComposer(
-            $db: $db,
-            $table: $db.portfolioItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1578,31 +1169,6 @@ class $$AssetsTableAnnotationComposer
     );
     return f(composer);
   }
-
-  Expression<T> portfolioItemsRefs<T extends Object>(
-    Expression<T> Function($$PortfolioItemsTableAnnotationComposer a) f,
-  ) {
-    final $$PortfolioItemsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.portfolioItems,
-      getReferencedColumn: (t) => t.assetId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PortfolioItemsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.portfolioItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 }
 
 class $$AssetsTableTableManager
@@ -1618,10 +1184,7 @@ class $$AssetsTableTableManager
           $$AssetsTableUpdateCompanionBuilder,
           (Asset, $$AssetsTableReferences),
           Asset,
-          PrefetchHooks Function({
-            bool priceQuotesRefs,
-            bool portfolioItemsRefs,
-          })
+          PrefetchHooks Function({bool priceQuotesRefs})
         > {
   $$AssetsTableTableManager(_$AppDatabase db, $AssetsTable table)
     : super(
@@ -1680,63 +1243,31 @@ class $$AssetsTableTableManager
                     (e.readTable(table), $$AssetsTableReferences(db, table, e)),
               )
               .toList(),
-          prefetchHooksCallback:
-              ({priceQuotesRefs = false, portfolioItemsRefs = false}) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [
-                    if (priceQuotesRefs) db.priceQuotes,
-                    if (portfolioItemsRefs) db.portfolioItems,
-                  ],
-                  addJoins: null,
-                  getPrefetchedDataCallback: (items) async {
-                    return [
-                      if (priceQuotesRefs)
-                        await $_getPrefetchedData<
-                          Asset,
-                          $AssetsTable,
-                          PriceQuote
-                        >(
-                          currentTable: table,
-                          referencedTable: $$AssetsTableReferences
-                              ._priceQuotesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$AssetsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).priceQuotesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.assetId == item.id,
-                              ),
-                          typedResults: items,
-                        ),
-                      if (portfolioItemsRefs)
-                        await $_getPrefetchedData<
-                          Asset,
-                          $AssetsTable,
-                          PortfolioItem
-                        >(
-                          currentTable: table,
-                          referencedTable: $$AssetsTableReferences
-                              ._portfolioItemsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$AssetsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).portfolioItemsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.assetId == item.id,
-                              ),
-                          typedResults: items,
-                        ),
-                    ];
-                  },
-                );
+          prefetchHooksCallback: ({priceQuotesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (priceQuotesRefs) db.priceQuotes],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (priceQuotesRefs)
+                    await $_getPrefetchedData<Asset, $AssetsTable, PriceQuote>(
+                      currentTable: table,
+                      referencedTable: $$AssetsTableReferences
+                          ._priceQuotesRefsTable(db),
+                      managerFromTypedResult: (p0) => $$AssetsTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).priceQuotesRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.assetId == item.id),
+                      typedResults: items,
+                    ),
+                ];
               },
+            );
+          },
         ),
       );
 }
@@ -1753,7 +1284,7 @@ typedef $$AssetsTableProcessedTableManager =
       $$AssetsTableUpdateCompanionBuilder,
       (Asset, $$AssetsTableReferences),
       Asset,
-      PrefetchHooks Function({bool priceQuotesRefs, bool portfolioItemsRefs})
+      PrefetchHooks Function({bool priceQuotesRefs})
     >;
 typedef $$PriceQuotesTableCreateCompanionBuilder =
     PriceQuotesCompanion Function({
@@ -2116,326 +1647,6 @@ typedef $$PriceQuotesTableProcessedTableManager =
       PriceQuote,
       PrefetchHooks Function({bool assetId})
     >;
-typedef $$PortfolioItemsTableCreateCompanionBuilder =
-    PortfolioItemsCompanion Function({
-      Value<int> id,
-      required String assetId,
-      required double amount,
-      required double avgCostTry,
-      required DateTime addedAt,
-    });
-typedef $$PortfolioItemsTableUpdateCompanionBuilder =
-    PortfolioItemsCompanion Function({
-      Value<int> id,
-      Value<String> assetId,
-      Value<double> amount,
-      Value<double> avgCostTry,
-      Value<DateTime> addedAt,
-    });
-
-final class $$PortfolioItemsTableReferences
-    extends BaseReferences<_$AppDatabase, $PortfolioItemsTable, PortfolioItem> {
-  $$PortfolioItemsTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
-
-  static $AssetsTable _assetIdTable(_$AppDatabase db) =>
-      db.assets.createAlias('portfolio_items__asset_id__assets__id');
-
-  $$AssetsTableProcessedTableManager get assetId {
-    final $_column = $_itemColumn<String>('asset_id')!;
-
-    final manager = $$AssetsTableTableManager(
-      $_db,
-      $_db.assets,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_assetIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$PortfolioItemsTableFilterComposer
-    extends Composer<_$AppDatabase, $PortfolioItemsTable> {
-  $$PortfolioItemsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get avgCostTry => $composableBuilder(
-    column: $table.avgCostTry,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get addedAt => $composableBuilder(
-    column: $table.addedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$AssetsTableFilterComposer get assetId {
-    final $$AssetsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.assetId,
-      referencedTable: $db.assets,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$AssetsTableFilterComposer(
-            $db: $db,
-            $table: $db.assets,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$PortfolioItemsTableOrderingComposer
-    extends Composer<_$AppDatabase, $PortfolioItemsTable> {
-  $$PortfolioItemsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get avgCostTry => $composableBuilder(
-    column: $table.avgCostTry,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get addedAt => $composableBuilder(
-    column: $table.addedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$AssetsTableOrderingComposer get assetId {
-    final $$AssetsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.assetId,
-      referencedTable: $db.assets,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$AssetsTableOrderingComposer(
-            $db: $db,
-            $table: $db.assets,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$PortfolioItemsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $PortfolioItemsTable> {
-  $$PortfolioItemsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<double> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
-
-  GeneratedColumn<double> get avgCostTry => $composableBuilder(
-    column: $table.avgCostTry,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get addedAt =>
-      $composableBuilder(column: $table.addedAt, builder: (column) => column);
-
-  $$AssetsTableAnnotationComposer get assetId {
-    final $$AssetsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.assetId,
-      referencedTable: $db.assets,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$AssetsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.assets,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$PortfolioItemsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $PortfolioItemsTable,
-          PortfolioItem,
-          $$PortfolioItemsTableFilterComposer,
-          $$PortfolioItemsTableOrderingComposer,
-          $$PortfolioItemsTableAnnotationComposer,
-          $$PortfolioItemsTableCreateCompanionBuilder,
-          $$PortfolioItemsTableUpdateCompanionBuilder,
-          (PortfolioItem, $$PortfolioItemsTableReferences),
-          PortfolioItem,
-          PrefetchHooks Function({bool assetId})
-        > {
-  $$PortfolioItemsTableTableManager(
-    _$AppDatabase db,
-    $PortfolioItemsTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$PortfolioItemsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$PortfolioItemsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$PortfolioItemsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String> assetId = const Value.absent(),
-                Value<double> amount = const Value.absent(),
-                Value<double> avgCostTry = const Value.absent(),
-                Value<DateTime> addedAt = const Value.absent(),
-              }) => PortfolioItemsCompanion(
-                id: id,
-                assetId: assetId,
-                amount: amount,
-                avgCostTry: avgCostTry,
-                addedAt: addedAt,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required String assetId,
-                required double amount,
-                required double avgCostTry,
-                required DateTime addedAt,
-              }) => PortfolioItemsCompanion.insert(
-                id: id,
-                assetId: assetId,
-                amount: amount,
-                avgCostTry: avgCostTry,
-                addedAt: addedAt,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable(table),
-                  $$PortfolioItemsTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({assetId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (assetId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.assetId,
-                                referencedTable: $$PortfolioItemsTableReferences
-                                    ._assetIdTable(db),
-                                referencedColumn:
-                                    $$PortfolioItemsTableReferences
-                                        ._assetIdTable(db)
-                                        .id,
-                              )
-                              as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$PortfolioItemsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $PortfolioItemsTable,
-      PortfolioItem,
-      $$PortfolioItemsTableFilterComposer,
-      $$PortfolioItemsTableOrderingComposer,
-      $$PortfolioItemsTableAnnotationComposer,
-      $$PortfolioItemsTableCreateCompanionBuilder,
-      $$PortfolioItemsTableUpdateCompanionBuilder,
-      (PortfolioItem, $$PortfolioItemsTableReferences),
-      PortfolioItem,
-      PrefetchHooks Function({bool assetId})
-    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2444,8 +1655,6 @@ class $AppDatabaseManager {
       $$AssetsTableTableManager(_db, _db.assets);
   $$PriceQuotesTableTableManager get priceQuotes =>
       $$PriceQuotesTableTableManager(_db, _db.priceQuotes);
-  $$PortfolioItemsTableTableManager get portfolioItems =>
-      $$PortfolioItemsTableTableManager(_db, _db.portfolioItems);
 }
 
 mixin _$AssetsDaoMixin on DatabaseAccessor<AppDatabase> {
@@ -2473,22 +1682,4 @@ class PriceQuotesDaoManager {
       $$AssetsTableTableManager(_db.attachedDatabase, _db.assets);
   $$PriceQuotesTableTableManager get priceQuotes =>
       $$PriceQuotesTableTableManager(_db.attachedDatabase, _db.priceQuotes);
-}
-
-mixin _$PortfolioItemsDaoMixin on DatabaseAccessor<AppDatabase> {
-  $AssetsTable get assets => attachedDatabase.assets;
-  $PortfolioItemsTable get portfolioItems => attachedDatabase.portfolioItems;
-  PortfolioItemsDaoManager get managers => PortfolioItemsDaoManager(this);
-}
-
-class PortfolioItemsDaoManager {
-  final _$PortfolioItemsDaoMixin _db;
-  PortfolioItemsDaoManager(this._db);
-  $$AssetsTableTableManager get assets =>
-      $$AssetsTableTableManager(_db.attachedDatabase, _db.assets);
-  $$PortfolioItemsTableTableManager get portfolioItems =>
-      $$PortfolioItemsTableTableManager(
-        _db.attachedDatabase,
-        _db.portfolioItems,
-      );
 }

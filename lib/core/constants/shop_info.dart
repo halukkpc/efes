@@ -11,8 +11,8 @@ class ShopInfo {
       'Kuruköprü, Sefa Özler Cd. No 14/B, 01060 Seyhan/Adana';
 
   /// Ekranda gösterilen okunur telefon; [phoneDial] aramada kullanılır.
-  static const phoneDisplay = '0322 363 53 21';
-  static const phoneDial = '+903223635321';
+  static const phoneDisplay = '0544 231 17 11';
+  static const phoneDial = '+905442311711';
 
   /// WhatsApp cep numarası — okunur gösterim + wa.me için ülke kodlu (+/boşluksuz).
   static const whatsappDisplay = '0544 231 17 11';
@@ -46,7 +46,7 @@ class ShopInfo {
     ShopHours(DateTime.wednesday, 'Çarşamba', 510, 1110),
     ShopHours(DateTime.thursday, 'Perşembe', 510, 1110),
     ShopHours(DateTime.friday, 'Cuma', 510, 1110),
-    ShopHours(DateTime.saturday, 'Cumartesi', 540, 1020), // 09:00–17:00
+    ShopHours(DateTime.saturday, 'Cumartesi', null, null), // Kapalı
     ShopHours(DateTime.sunday, 'Pazar', null, null), // Kapalı
   ];
 

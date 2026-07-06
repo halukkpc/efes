@@ -1,17 +1,16 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/network/asset_id_map.dart';
 import '../../../core/network/models/truncgil_exception.dart';
-import '../../../core/network/truncgil_api_client.dart';
+import '../../../core/network/models/truncgil_quote.dart';
+import '../../../core/network/price_api_client.dart';
 import '../../../shared/mock/price_direction.dart';
 import 'models/price_with_status.dart';
 import 'models/refresh_result.dart';
-
-/// Bir troy ons = 31.1035 gram — ONS altını gram fiyatından türetilirken.
-const _kGramsPerOunce = 31.1035;
 
 /// DB ile API arasındaki stale-while-revalidate köprüsü.
 ///
@@ -27,7 +26,7 @@ const _kGramsPerOunce = 31.1035;
 /// inject edilir, sınıf tek başına test edilebilir.
 class PriceRepository {
   final PriceQuotesDao _dao;
-  final TruncgilApiClient _api;
+  final PriceApiClient _api;
 
   /// Bu süreden eski veri stale sayılır.
   final Duration staleThreshold;
@@ -101,65 +100,31 @@ class PriceRepository {
     try {
       final response = await _api.fetchToday();
 
+      // assetId üzerinden dolaşılır (rates üzerinden değil): birden fazla
+      // assetId aynı API anahtarını paylaşabilir (ör. Gautry + 1gr24k, ikisi
+      // de HAS'tan beslenir) — bu, apiKeyToAssetId'nin tersten (1:1) haritası
+      // ile ifade edilemez, o yüzden kaynak harita [assetIdToApiKey] kullanılır.
       final companions = <PriceQuotesCompanion>[];
-      for (final entry in response.rates.entries) {
-        final assetId = apiKeyToAssetId[entry.key];
-        if (assetId == null) {
-          // Mapping'de karşılığı yok (ör. ONS) — crash etme, atla.
+      for (final entry in assetIdToApiKey.entries) {
+        final q = response.rates[entry.value];
+        if (q == null) {
+          // API bu anahtarı vermedi — crash etme, atla.
           if (kDebugMode) {
             debugPrint(
-              'PriceRepository: eşlenmemiş API key atlandı → ${entry.key}',
+              'PriceRepository: ${entry.key} için veri gelmedi (key: ${entry.value})',
             );
           }
           continue;
         }
-        final q = entry.value;
         companions.add(
           PriceQuotesCompanion.insert(
-            assetId: assetId,
+            assetId: entry.key,
             buy: q.buying,
             sell: q.selling,
             changePercent: q.change,
             changeDirection: _directionOf(q.change),
             updatedAt: response.meta.updateDate,
-          ),
-        );
-      }
-
-      // ONS altını API'de 0 geliyor → dolar bazında türet. Ons uluslararası
-      // olarak USD ile kote edilir: ons(USD) = gram altın(TL) × 31.1035 / USD/TRY.
-      final gra = response.rates['GRA'];
-      final usd = response.rates['USD'];
-      if (gra != null &&
-          usd != null &&
-          gra.selling > 0 &&
-          usd.buying > 0 &&
-          usd.selling > 0) {
-        companions.add(
-          PriceQuotesCompanion.insert(
-            assetId: 'ons',
-            buy: gra.buying * _kGramsPerOunce / usd.buying,
-            sell: gra.selling * _kGramsPerOunce / usd.selling,
-            changePercent: gra.change,
-            changeDirection: _directionOf(gra.change),
-            updatedAt: response.meta.updateDate,
-          ),
-        );
-      }
-
-      // 22 ayar gram API'de yok (yalnızca 22 ayar bilezik var) → has altından
-      // türet: 22 ayar = has × 22/24 (ayar saflık oranı). HAS = GRAMHASALTIN.
-      final has = response.rates['HAS'];
-      if (has != null && has.selling > 0) {
-        const factor = 22 / 24;
-        companions.add(
-          PriceQuotesCompanion.insert(
-            assetId: 'ayar_22',
-            buy: has.buying * factor,
-            sell: has.selling * factor,
-            changePercent: has.change,
-            changeDirection: _directionOf(has.change),
-            updatedAt: response.meta.updateDate,
+            source: Value(_sourceOf(q)),
           ),
         );
       }
@@ -182,6 +147,11 @@ class PriceRepository {
     if (change < 0) return PriceDirection.down;
     return PriceDirection.flat;
   }
+
+  /// Günlük % değişim güvenilir mi (bkz. [TruncgilQuote.changeAvailable])?
+  /// UI bu alana bakıp güvenilmeyen kalemlerde % rozetini gizler.
+  static String _sourceOf(TruncgilQuote q) =>
+      q.changeAvailable ? 'truncgil' : 'altinapi';
 
   // ---------------------------------------------------------------------------
   // Yaşam döngüsü

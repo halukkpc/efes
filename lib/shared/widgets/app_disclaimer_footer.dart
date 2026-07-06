@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_theme.dart';
@@ -48,7 +49,15 @@ class _Marquee extends StatefulWidget {
 
 class _MarqueeState extends State<_Marquee>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(vsync: this);
+  // AnimationController.repeat() değerini duvar saati (elapsed time) üzerinden
+  // hesaplar: sayfa yenilemesi gibi ağır bir frame'in ardından ticker "arada
+  // kalan" mesafeyi tek karede telafi eder, bu da anlık bir hızlanma gibi
+  // görünür. Bunun yerine her karede geçen süreyi (dt) kendimiz ölçüp üst
+  // sınır koyuyoruz: uzun bir jank olsa bile o karede yalnızca sınırlı kadar
+  // ilerleriz — hız sabit kalır, en kötü ihtimalle kısa bir duraksama olur.
+  late final Ticker _ticker = createTicker(_onTick);
+  Duration? _lastElapsed;
+  double _offset = 0;
 
   double _textWidth = 0;
   double _textHeight = 18;
@@ -59,13 +68,17 @@ class _MarqueeState extends State<_Marquee>
   /// Kayma hızı (px/sn) — sakin, okunur bir tempo.
   static const double _speed = 45;
 
+  /// Bir karede ilerlenebilecek azami süre — jank sonrası telafi sıçramasını
+  /// (dolayısıyla algılanan "hızlanma"yı) engeller.
+  static const Duration _maxFrameDelta = Duration(milliseconds: 50);
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measureAndStart());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
   }
 
-  void _measureAndStart() {
+  void _measure() {
     final tp = TextPainter(
       text: TextSpan(text: widget.text, style: widget.style),
       textDirection: TextDirection.ltr,
@@ -76,15 +89,24 @@ class _MarqueeState extends State<_Marquee>
       _textWidth = tp.width;
       _textHeight = tp.height;
     });
-    final periodMs = ((_textWidth + _gap) / _speed * 1000).round();
-    _controller
-      ..duration = Duration(milliseconds: periodMs)
-      ..repeat();
+    _ticker.start();
+  }
+
+  void _onTick(Duration elapsed) {
+    final last = _lastElapsed;
+    var dt = last == null ? Duration.zero : elapsed - last;
+    if (dt > _maxFrameDelta) dt = _maxFrameDelta;
+    _lastElapsed = elapsed;
+    final span = _textWidth + _gap;
+    if (span <= 0) return;
+    setState(() {
+      _offset = (_offset + _speed * dt.inMicroseconds / 1e6) % span;
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _ticker.dispose();
     super.dispose();
   }
 
@@ -100,7 +122,6 @@ class _MarqueeState extends State<_Marquee>
       );
     }
 
-    final span = _textWidth + _gap;
     final copy = Text(
       widget.text,
       style: widget.style,
@@ -114,12 +135,8 @@ class _MarqueeState extends State<_Marquee>
         child: OverflowBox(
           maxWidth: double.infinity,
           alignment: Alignment.centerLeft,
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, child) => Transform.translate(
-              offset: Offset(-_controller.value * span, 0),
-              child: child,
-            ),
+          child: Transform.translate(
+            offset: Offset(-_offset, 0),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

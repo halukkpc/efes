@@ -1,8 +1,8 @@
 part of '../database.dart';
 
-/// ONS altını — Truncgil API'de Buying/Selling = 0 geldiğinden fiyatı
-/// gram altından türetilir (1 ons = 31.1035 g, bkz. PriceRepository). Asset
-/// metadata'sı burada; hem seed'e hem v3 migration'ına dahil.
+/// Tarihsel — yalnızca v3 migration'ının derlenebilmesi için tutulur (mevcut
+/// kurulumlara o zaman Ons eklenmişti). Ons v12'de kaldırıldı
+/// (kRemovedGoldAssetIdsV12); bu obje artık seed'e dahil DEĞİL.
 final kOnsAsset = AssetsCompanion.insert(
   id: 'ons',
   name: 'Ons Altın',
@@ -12,37 +12,20 @@ final kOnsAsset = AssetsCompanion.insert(
   sortOrder: const Value(16),
 );
 
-/// v4 ile eklenen altın türevleri (Has, Cumhuriyet, ziynet, ayarlı vb.).
-/// Hepsi `gold` kategorisi → "ALTIN" kartında görünür; kartta kısa ad
-/// gösterildiği için "Altın" sözcüğü tekrarlanmadan tek kelimelik kısa adlar.
-/// Truncgil API'de gerçek alış/satış veren kalemler (Gümüş/Platin/Paladyum
-/// bilinçli olarak hariç — onlar altın değil). sortOrder mevcutların ardından.
+/// v4 ile eklenen altın türevleri. Hepsi `gold` kategorisi → birleşik
+/// "BİRİM" kartında görünür; kartta kısa ad gösterildiği için tek kelimelik
+/// kısa adlar kullanılır. sortOrder mevcutların ardından.
+/// Not: İkibuçuk/Beşli v9'da kaldırıldı (bkz. kRemovedGoldAssetIdsV9).
 final kGoldCoinAssets = <AssetsCompanion>[
-  // Has altın = 24 ayar; kartta "24 Ayar" olarak gösterilir (isim aramada
-  // "has" da eşleşsin diye korundu).
+  // Has altın (24 ayar) — ekranda "Gautry" olarak gösterilir (isim aramada
+  // "has" da eşleşsin diye açıklayıcı `name` korundu, `shortName` görünen).
   AssetsCompanion.insert(
     id: 'has_altin',
     name: '24 Ayar Has Altın',
-    shortName: '24 Ayar',
+    shortName: 'GAUTRY',
     category: AssetCategory.gold,
     unit: 'gram',
-    sortOrder: const Value(4),
-  ),
-  AssetsCompanion.insert(
-    id: 'ikibucuk',
-    name: 'İkibuçuk Altın',
-    shortName: 'İkibuçuk',
-    category: AssetCategory.gold,
-    unit: 'adet',
-    sortOrder: const Value(14),
-  ),
-  AssetsCompanion.insert(
-    id: 'besli',
-    name: 'Beşli Altın',
-    shortName: 'Beşli',
-    category: AssetCategory.gold,
-    unit: 'adet',
-    sortOrder: const Value(15),
+    sortOrder: const Value(0),
   ),
 ];
 
@@ -58,33 +41,56 @@ const kRemovedGoldAssetIdsV8 = <String>[
   'cumhuriyet',
 ];
 
-/// v5 ile eklenen gümüş — altın değil (`metal` kategorisi), ALTIN ile DÖVİZ
-/// arasında ayrı "GÜMÜŞ" kartında görünür. Fiyatı Truncgil'den gerçek gelir.
+/// v9 ile kaldırılan altın kalemleri — yeni fiyat kaynağında (altinapi)
+/// karşılığı yok, mevcut kurulumlardan silinir.
+const kRemovedGoldAssetIdsV9 = <String>['ikibucuk', 'besli'];
+
+/// v10 ile kaldırılan — Truncgil'e tamamen veda edildi (sadece altinapi
+/// kullanılıyor); işçilikli Gram Altın'ın altinapi'de karşılığı yok.
+const kRemovedGoldAssetIdsV10 = <String>['gram_altin'];
+
+/// v12 ile kaldırılan — Ata Altın ve Ons, gösterilecek birim listesinden
+/// çıkarıldı.
+const kRemovedGoldAssetIdsV12 = <String>['ata', 'ons'];
+
+/// v5 ile eklenen gümüş — altın değil (`metal` kategorisi), ama v12'den
+/// itibaren ayrı bir kartı yok, "BİRİM" kartının son satırı. Fiyatı
+/// altinapi'den gerçek gelir.
 final kSilverAsset = AssetsCompanion.insert(
   id: 'gumus',
   name: 'Gram Gümüş',
-  shortName: 'Gram',
+  shortName: 'GÜMÜŞ',
   category: AssetCategory.metal,
   unit: 'gram',
-  sortOrder: const Value(19),
+  sortOrder: const Value(6),
 );
 
-/// v6 ile eklenen 22 ayar gram — Truncgil'de doğrudan yok (yalnızca 22 ayar
-/// bilezik var), bu yüzden has altından türetilir: 22 ayar = has × 22/24
-/// (bkz. PriceRepository). Metadata seed + v6 migration'ına dahil.
+/// v6 ile eklenen 22 ayar gram — altinapi'nin AYAR22 sembolünden doğrudan
+/// gelir. Ekranda "1GR22K" olarak gösterilir.
 final kAyar22Asset = AssetsCompanion.insert(
   id: 'ayar_22',
   name: '22 Ayar Altın',
-  shortName: '22 Ayar',
+  shortName: '1GR22K',
   category: AssetCategory.gold,
   unit: 'gram',
-  sortOrder: const Value(3),
+  sortOrder: const Value(4),
 );
 
-/// v7 altın kartı sıralaması — ayarlılar (22/24) Gram'ın altında, sarraf altınları
-/// ortada, Ons en sonda. sortOrder'da boşluklar var (v8'de bazı kalemler silindi);
-/// sıralama göreli olduğu için sorun değil. Seed `Value`'larıyla BİREBİR aynı
-/// olmalı; migration mevcut kurulumlara bu değerleri yazar (bkz. database.dart v7).
+/// v12 ile eklenen — Gautry (has_altin) ile aynı kaynaktan (HAS) beslenen,
+/// ekranda ayrı bir satır olarak "1GR24K" adıyla gösterilen ikinci kalem
+/// (bkz. asset_id_map.dart — iki assetId, tek API anahtarı).
+final kAyar24Asset = AssetsCompanion.insert(
+  id: 'ayar_24',
+  name: '24 Ayar Altın',
+  shortName: '1GR24K',
+  category: AssetCategory.gold,
+  unit: 'gram',
+  sortOrder: const Value(5),
+);
+
+/// v7 altın kartı sıralaması — tarihsel migration verisi, mevcut kurulumlara
+/// o dönem yazılan sortOrder değerlerini belgeler. Güncel sıralama için
+/// kSeedAssets'teki `sortOrder` değerleri ve v12 migration'ı geçerlidir.
 const kGoldSortOrderV7 = <String, int>{
   'gram_altin': 0,
   'ayar_22': 3,
@@ -98,53 +104,52 @@ const kGoldSortOrderV7 = <String, int>{
   'ons': 16,
 };
 
-/// 14 asset seed verisi (5 altın + Has/İkibuçuk/Beşli + 22 Ayar + Ons + Gümüş +
-/// 3 döviz). DB ilk açılışta AssetsDao.seedIfEmpty() ile yüklenir.
+/// v12 ile mevcut kurulumlara yazılan güncel "BİRİM" kart sıralaması —
+/// Gautry, Çeyrek, Yarım, Tüm, 1gr22k, 1gr24k, Gümüş. kSeedAssets'teki
+/// `sortOrder` değerleriyle BİREBİR aynı olmalı.
+const kUnitSortOrderV12 = <String, int>{
+  'has_altin': 0, // Gautry
+  'ceyrek': 1,
+  'yarim': 2,
+  'tam': 3, // Tüm
+  'ayar_22': 4, // 1gr22k
+  'ayar_24': 5, // 1gr24k
+  'gumus': 6, // Gümüş
+};
+
+/// 10 asset seed verisi (GAUTRY, ÇEYREK, YARIM, TÜM, 1GR22K, 1GR24K, GÜMÜŞ +
+/// 3 döviz). DB ilk açılışta AssetsDao.seedIfEmpty() ile yüklenir. Tüm
+/// isimler baştan büyük harfle yazılır — Dart'ın `toUpperCase()`'i Türkçe
+/// i/İ ayrımını bilmediği için ("Sterlin" → "STERLIN" gibi yanlış sonuç
+/// verir), çalışma zamanında çevirmek yerine veride büyük harf tutulur.
 final kSeedAssets = <AssetsCompanion>[
-  AssetsCompanion.insert(
-    id: 'gram_altin',
-    name: 'Gram Altın',
-    shortName: 'Gram',
-    category: AssetCategory.gold,
-    unit: 'gram',
-    sortOrder: const Value(0),
-  ),
   AssetsCompanion.insert(
     id: 'ceyrek',
     name: 'Çeyrek Altın',
-    shortName: 'Çeyrek',
+    shortName: 'ÇEYREK',
     category: AssetCategory.gold,
     unit: 'adet',
-    sortOrder: const Value(5),
+    sortOrder: const Value(1),
   ),
   AssetsCompanion.insert(
     id: 'yarim',
     name: 'Yarım Altın',
-    shortName: 'Yarım',
+    shortName: 'YARIM',
     category: AssetCategory.gold,
     unit: 'adet',
-    sortOrder: const Value(6),
+    sortOrder: const Value(2),
   ),
   AssetsCompanion.insert(
     id: 'tam',
     name: 'Tam Altın',
-    shortName: 'Tam',
+    shortName: 'TÜM',
     category: AssetCategory.gold,
     unit: 'adet',
-    sortOrder: const Value(7),
+    sortOrder: const Value(3),
   ),
-  AssetsCompanion.insert(
-    id: 'ata',
-    name: 'Ata Altın',
-    shortName: 'Ata',
-    category: AssetCategory.gold,
-    unit: 'adet',
-    sortOrder: const Value(8),
-  ),
-  kOnsAsset,
   AssetsCompanion.insert(
     id: 'usd_try',
-    name: 'Dolar',
+    name: 'DOLAR',
     shortName: 'USD',
     category: AssetCategory.currency,
     unit: r'$',
@@ -152,7 +157,7 @@ final kSeedAssets = <AssetsCompanion>[
   ),
   AssetsCompanion.insert(
     id: 'eur_try',
-    name: 'Euro',
+    name: 'EURO',
     shortName: 'EUR',
     category: AssetCategory.currency,
     unit: '€',
@@ -160,7 +165,7 @@ final kSeedAssets = <AssetsCompanion>[
   ),
   AssetsCompanion.insert(
     id: 'gbp_try',
-    name: 'Sterlin',
+    name: 'STERLİN',
     shortName: 'GBP',
     category: AssetCategory.currency,
     unit: '£',
@@ -168,6 +173,7 @@ final kSeedAssets = <AssetsCompanion>[
   ),
   ...kGoldCoinAssets,
   kAyar22Asset,
+  kAyar24Asset,
   kSilverAsset,
 ];
 

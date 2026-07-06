@@ -6,11 +6,18 @@ class TruncgilQuote {
   final double change;
   final String type;
 
+  /// [change] güvenilir (kaynak günlük değişim veriyor) mu? false ise
+  /// PriceRepository [change]'i 0 kabul eder ve UI % rozetini gizler —
+  /// bazı kaynaklar (altinapi) günlük değişim vermez, bunu uydurmak yerine
+  /// dürüstçe gizlemek tercih edildi.
+  final bool changeAvailable;
+
   const TruncgilQuote({
     required this.buying,
     required this.selling,
     required this.change,
     required this.type,
+    this.changeAvailable = true,
   });
 
   factory TruncgilQuote.fromJson(Map<String, dynamic> json) => TruncgilQuote(

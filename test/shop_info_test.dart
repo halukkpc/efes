@@ -24,13 +24,10 @@ void main() {
       expect(ShopInfo.isOpenNow(DateTime(2026, 7, 7, 18, 30)), isFalse);
     });
 
-    test('Cumartesi 16:00 açık (09:00–17:00)', () {
+    test('Cumartesi her saat kapalı', () {
       // 2026-07-11 Cumartesi
-      expect(ShopInfo.isOpenNow(DateTime(2026, 7, 11, 16, 0)), isTrue);
-    });
-
-    test('Cumartesi 17:30 kapalı', () {
-      expect(ShopInfo.isOpenNow(DateTime(2026, 7, 11, 17, 30)), isFalse);
+      expect(ShopInfo.isOpenNow(DateTime(2026, 7, 11, 12, 0)), isFalse);
+      expect(ShopInfo.todayHours(DateTime(2026, 7, 11)).isClosed, isTrue);
     });
 
     test('Pazar her saat kapalı', () {

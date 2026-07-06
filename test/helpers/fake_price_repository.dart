@@ -1,10 +1,20 @@
 import 'dart:async';
 
 import 'package:efes/core/database/database.dart';
-import 'package:efes/core/network/truncgil_api_client.dart';
+import 'package:efes/core/network/models/truncgil_response.dart';
+import 'package:efes/core/network/price_api_client.dart';
 import 'package:efes/features/prices/data/models/price_with_status.dart';
 import 'package:efes/features/prices/data/models/refresh_result.dart';
 import 'package:efes/features/prices/data/price_repository.dart';
+
+/// [PriceRepository]'nin gerçek API'ye hiç ihtiyaç duymayan sahte istemcisi
+/// — [FakePriceRepository] refresh/watchPrices'ı zaten override ettiği için
+/// bu hiç çağrılmaz, yalnızca constructor'ın istediği tipi karşılar.
+class _UnusedApiClient implements PriceApiClient {
+  @override
+  Future<TruncgilResponse> fetchToday() =>
+      throw UnimplementedError('FakePriceRepository bunu hiç çağırmamalı');
+}
 
 /// PriceRepository'yi override eden sahte — network/DB/timer yok, deterministik.
 ///
@@ -13,7 +23,7 @@ import 'package:efes/features/prices/data/price_repository.dart';
 /// DB'nin yaşam döngüsü test'e aittir (bu sahte kapatmaz).
 class FakePriceRepository extends PriceRepository {
   FakePriceRepository(PriceQuotesDao dao)
-    : super(dao: dao, api: TruncgilApiClient());
+    : super(dao: dao, api: _UnusedApiClient());
 
   final _controller = StreamController<List<PriceWithStatus>>.broadcast();
 

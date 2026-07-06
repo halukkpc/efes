@@ -38,7 +38,7 @@ class PricesView extends StatelessWidget {
 
     return Scaffold(
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(80),
+        preferredSize: const Size.fromHeight(96),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(
@@ -58,6 +58,11 @@ class PricesView extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     const _StatusLine(),
+                    const SizedBox(height: 2),
+                    Text(
+                      AppStrings.pricesInfoNote,
+                      style: AppTypography.caption(colors.textSecondary),
+                    ),
                   ],
                 ),
                 const Spacer(),
@@ -152,11 +157,14 @@ class _LoadedBody extends StatelessWidget {
     final isStale = prices.any((p) => p.isStale);
     final lastUpdate = prices.first.quote.updatedAt;
 
-    final goldAssets = assets
-        .where((a) => a.category == AssetCategory.gold)
-        .toList();
-    final metalAssets = assets
-        .where((a) => a.category == AssetCategory.metal)
+    // Altın + gümüş (metal) tek "BİRİM" kartında birleşik — ayrı kart yok.
+    // `assets` zaten sortOrder'a göre sıralı geldiğinden filtre sırayı bozmaz.
+    final unitAssets = assets
+        .where(
+          (a) =>
+              a.category == AssetCategory.gold ||
+              a.category == AssetCategory.metal,
+        )
         .toList();
     final currencyAssets = assets
         .where((a) => a.category == AssetCategory.currency)
@@ -205,15 +213,8 @@ class _LoadedBody extends StatelessWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 _PriceCard(
-                  header: AppStrings.sectionGold,
-                  assets: goldAssets,
-                  priceById: priceById,
-                  dividerColor: colors.divider,
-                  scheme: scheme,
-                ),
-                _PriceCard(
-                  header: AppStrings.sectionMetal,
-                  assets: metalAssets,
+                  header: AppStrings.sectionUnit,
+                  assets: unitAssets,
                   priceById: priceById,
                   dividerColor: colors.divider,
                   scheme: scheme,
@@ -274,8 +275,8 @@ class _LoadingBody extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         _SkeletonCard(
-          header: AppStrings.sectionGold,
-          rowCount: 5,
+          header: AppStrings.sectionUnit,
+          rowCount: 7,
           dividerColor: colors.divider,
           scheme: scheme,
         ),

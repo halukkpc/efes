@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:efes/core/database/database.dart';
 import 'package:efes/core/di/service_locator.dart';
-import 'package:efes/core/network/truncgil_api_client.dart';
+import 'package:efes/core/network/price_api_client.dart';
 import 'package:efes/features/prices/bloc/prices_bloc.dart';
 import 'package:efes/features/prices/data/price_repository.dart';
 
@@ -20,8 +20,7 @@ void main() {
     expect(sl.isRegistered<AppDatabase>(), isTrue);
     expect(sl.isRegistered<AssetsDao>(), isTrue);
     expect(sl.isRegistered<PriceQuotesDao>(), isTrue);
-    expect(sl.isRegistered<PortfolioItemsDao>(), isTrue);
-    expect(sl.isRegistered<TruncgilApiClient>(), isTrue);
+    expect(sl.isRegistered<PriceApiClient>(), isTrue);
     expect(sl.isRegistered<PriceRepository>(), isTrue);
     expect(sl.isRegistered<PricesBloc>(), isTrue);
   });
@@ -37,7 +36,7 @@ void main() {
 
   test('Repository ve ApiClient singleton: aynı instance', () async {
     await setupLocator();
-    expect(identical(sl<TruncgilApiClient>(), sl<TruncgilApiClient>()), isTrue);
+    expect(identical(sl<PriceApiClient>(), sl<PriceApiClient>()), isTrue);
     expect(identical(sl<PriceRepository>(), sl<PriceRepository>()), isTrue);
   });
 }

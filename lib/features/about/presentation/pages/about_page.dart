@@ -16,19 +16,7 @@ class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        title: Text(
-          AppStrings.aboutTitle,
-          style: AppTypography.screenTitle(scheme.onSurface),
-        ),
-      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.s4),
         children: const [

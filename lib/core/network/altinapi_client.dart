@@ -1,0 +1,97 @@
+import 'package:dio/dio.dart';
+
+import 'dio_client.dart';
+import 'models/truncgil_exception.dart';
+import 'models/truncgil_quote.dart';
+import 'models/truncgil_response.dart';
+import 'price_api_client.dart';
+
+/// altinapi.com'dan — Efes'in kendi Cloudflare Worker'ı (efes-price-proxy)
+/// üzerinden — fiyat çeker. Worker vendor API key'ini gizler, isteği kısa
+/// süreliğine cache'ler (bkz. worker kodu) böylece binlerce kullanıcı olsa
+/// bile altinapi'ye giden gerçek istek sayısı rate limit'i zorlamaz.
+///
+/// Tek kaynak: Truncgil'e hiç istek gitmez. Bunun iki sonucu var:
+///  - altinapi'nin karşılığı olmayan kalemler (İkibuçuk, Beşli, işçilikli
+///    Gram Altın) uygulamadan tamamen kaldırıldı (bkz. kRemovedGoldAssetIdsV9,
+///    kRemovedGoldAssetIdsV10).
+///  - altinapi günlük % değişim vermiyor (yalnızca bid/ask/timestamp) —
+///    bu yüzden tüm kotasyonlarda [TruncgilQuote.changeAvailable] false'tur;
+///    PriceRepository bunu 0 değişim olarak DB'ye yazar, price_row.dart da
+///    % rozetini gizler.
+///
+/// 'ALTIN' sembolü Has Altın'a (24 ayar, 995 milyem) karşılık gelir — canlı
+/// karşılaştırmayla doğrulandı (Harem Altın'ın HAS ALTIN satırıyla birebir
+/// eşleşiyor, GRAM ALTIN satırıyla değil).
+///
+/// `TruncgilResponse`/`TruncgilQuote` isimleri tarihsel — [PriceApiClient]
+/// arayüzünün ortak veri şekli olarak kaldı, Truncgil'e bağımlılık anlamına
+/// gelmiyor.
+class AltinApiClient implements PriceApiClient {
+  static const _workerUrl = 'https://efes-price-proxy.haluk-kpc.workers.dev';
+
+  /// altinapi sembolü → uygulama içi eski (Truncgil'den kalma) key
+  /// isimlendirmesi. asset_id_map.dart bu key'ler üzerinden assetId'ye eşler;
+  /// yeniden yazmak yerine aynı isimlendirme korunuyor.
+  static const _symbolToLegacyKey = <String, String>{
+    'ALTIN': 'HAS', // Has Altın (24 ayar) — bkz. sınıf dokümantasyonu.
+    'CEYREK_YENI': 'CEYREKALTIN',
+    'YARIM_YENI': 'YARIMALTIN',
+    'TEK_YENI': 'TAMALTIN',
+    'ATA_YENI': 'ATAALTIN',
+    'USDTRY': 'USD',
+    'EURTRY': 'EUR',
+    'GBPTRY': 'GBP',
+    'GUMTRY': 'GUMUS',
+    'XAUUSD': 'XAUUSD',
+    'AYAR22': 'AYAR22',
+  };
+
+  final Dio _dio;
+
+  AltinApiClient({Dio? dio}) : _dio = dio ?? DioClient.instance;
+
+  @override
+  Future<TruncgilResponse> fetchToday() async {
+    final rates = <String, TruncgilQuote>{};
+
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '$_workerUrl/prices',
+      );
+      final data = response.data;
+      if (data == null) throw const TruncgilApiException('Boş yanıt gövdesi');
+
+      final list = data['data'];
+      if (list is List) {
+        for (final entry in list) {
+          if (entry is! Map<String, dynamic>) continue;
+          final legacyKey = _symbolToLegacyKey[entry['symbol'] as String?];
+          if (legacyKey == null) continue; // eşlenmemiş sembol, atla
+          final bid = (entry['bid'] as num?)?.toDouble();
+          final ask = (entry['ask'] as num?)?.toDouble();
+          if (bid == null || ask == null) continue;
+          rates[legacyKey] = TruncgilQuote(
+            buying: bid,
+            selling: ask,
+            change: 0,
+            type: '',
+            changeAvailable: false,
+          );
+        }
+      }
+    } on TruncgilApiException {
+      rethrow;
+    } on DioException catch (e) {
+      throw TruncgilApiException(
+        'altinapi bağlantı hatası: ${e.message}',
+        cause: e,
+      );
+    }
+
+    return TruncgilResponse(
+      meta: TruncgilMeta(updateDate: DateTime.now(), minutesAgo: 0),
+      rates: rates,
+    );
+  }
+}

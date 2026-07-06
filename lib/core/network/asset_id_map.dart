@@ -1,25 +1,25 @@
-/// Uygulama içi assetId → Truncgil API key eşlemesi.
+/// Uygulama içi assetId → API key eşlemesi. Anahtarlar tarihsel olarak
+/// Truncgil'in isimlendirmesini taşıyor (AltinApiClient altinapi
+/// sembollerini bu isimlere çeviriyor, bkz. altinapi_client.dart) — böylece
+/// bu harita ve PriceRepository kaynak değişse de değişmiyor.
 ///
-/// ONS: API'de mevcut ama Buying/Selling = 0 (veri yok), mock_data'da
-/// da karşılığı yok — eşlemeye dahil edilmedi. Sprint 3'te değerlendir.
+/// Birden fazla assetId aynı API anahtarını paylaşabilir (ör. 'has_altin' ve
+/// 'ayar_24' ikisi de 'HAS' okur) — bu yüzden PriceRepository bu haritada
+/// (assetId → key) dolaşır, tersten (key → assetId) değil.
+/// Not: Gram Altın (işçilikli), İkibuçuk, Beşli, Ata, Ons kaldırıldı —
+/// altinapi karşılığı yok ya da kapsam dışı bırakıldı (bkz. v9-v12
+/// migration'ları, assets_dao.dart).
 const assetIdToApiKey = <String, String>{
-  'gram_altin': 'GRA',
   'ceyrek': 'CEYREKALTIN',
   'yarim': 'YARIMALTIN',
   'tam': 'TAMALTIN',
-  'ata': 'ATAALTIN',
   'usd_try': 'USD',
   'eur_try': 'EUR',
   'gbp_try': 'GBP',
-  // Altın türevleri — Truncgil'de gerçek alış/satış veren kalemler.
-  'has_altin': 'HAS', // 24 Ayar
-  'ikibucuk': 'IKIBUCUKALTIN',
-  'besli': 'BESLIALTIN',
-  // v5: gümüş (altın değil, metal kategorisi).
+  // "Gautry" — altinapi'nin ALTIN sembolünden doğrudan gelir (has altın,
+  // 24 ayar). 'ayar_24' ("1gr24k") aynı veriyi ayrı bir satır olarak gösterir.
+  'has_altin': 'HAS',
+  'ayar_24': 'HAS',
+  'ayar_22': 'AYAR22', // "1gr22k"
   'gumus': 'GUMUS',
 };
-
-// const yapılamaz çünkü Map.fromEntries runtime hesaplama gerektirir.
-final apiKeyToAssetId = Map<String, String>.fromEntries(
-  assetIdToApiKey.entries.map((e) => MapEntry(e.value, e.key)),
-);

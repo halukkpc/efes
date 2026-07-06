@@ -1,7 +1,6 @@
 // In-memory Drift testi — cihaz veya Flutter gerektirmez.
 // flutter test test/database_test.dart
 
-import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,20 +25,28 @@ void main() {
 
   group('AssetsDao', () {
     test(
-      '14 asset seed edilebiliyor (altınlar + 22/24 ayar + Ons + gümüş + döviz)',
+      '10 asset seed edilebiliyor (Gautry/Çeyrek/Yarım/Tüm/1gr22k/1gr24k/Gümüş + döviz)',
       () async {
         await db.assetsDao.seedIfEmpty(kSeedAssets);
         final all = await db.assetsDao.getAll();
 
-        expect(all.length, 14);
+        expect(all.length, 10);
         expect(
           all.map((a) => a.id),
-          containsAll(['gram_altin', 'usd_try', 'ons', 'gumus', 'ayar_22']),
+          containsAll(['has_altin', 'usd_try', 'gumus', 'ayar_22', 'ayar_24']),
         );
         // v8'de kaldırılanlar artık yok.
         expect(all.map((a) => a.id), isNot(contains('cumhuriyet')));
         expect(all.any((a) => a.id == 'ayar_14'), isFalse);
-        expect(all.first.id, 'gram_altin'); // sortOrder 0, favori yok
+        // v9'da kaldırılanlar artık yok (altinapi karşılığı olmadığından).
+        expect(all.any((a) => a.id == 'ikibucuk'), isFalse);
+        expect(all.any((a) => a.id == 'besli'), isFalse);
+        // v10'da kaldırıldı (Truncgil'e tamamen veda edildi).
+        expect(all.any((a) => a.id == 'gram_altin'), isFalse);
+        // v12'de kaldırıldı (Birim kartı listesinde yok).
+        expect(all.any((a) => a.id == 'ata'), isFalse);
+        expect(all.any((a) => a.id == 'ons'), isFalse);
+        expect(all.first.id, 'has_altin'); // sortOrder 0, favori yok
       },
     );
 
@@ -49,11 +56,11 @@ void main() {
         await db.assetsDao.seedIfEmpty(kSeedAssets);
         await db.assetsDao.seedIfEmpty(kSeedAssets);
         final all = await db.assetsDao.getAll();
-        expect(all.length, 14);
+        expect(all.length, 10);
       },
     );
 
-    test('ALTIN kartı sırasında (ayarlılar Gram altında, Ons sonda)', () async {
+    test('BİRİM kartı sırasında (Gautry ilk, Çeyrek/Yarım/Tüm/1gr22k/1gr24k)', () async {
       await db.assetsDao.seedIfEmpty(kSeedAssets);
       final all = await db.assetsDao.getAll();
       final goldOrder = all
@@ -61,19 +68,22 @@ void main() {
           .map((a) => a.id)
           .toList();
 
-      // Seed sırası, migration'ın kullandığı harita ile birebir eşleşmeli.
-      expect(goldOrder, kGoldSortOrderV7.keys.toList());
-      // İlk üç: Gram + 22/24 ayar yan yana.
-      expect(goldOrder.take(3), ['gram_altin', 'ayar_22', 'has_altin']);
-      expect(goldOrder.last, 'ons');
+      expect(goldOrder, [
+        'has_altin', // Gautry
+        'ceyrek',
+        'yarim',
+        'tam', // Tüm
+        'ayar_22', // 1gr22k
+        'ayar_24', // 1gr24k
+      ]);
     });
 
     test('category TypeConverter doğru çalışıyor', () async {
       await db.assetsDao.seedIfEmpty(kSeedAssets);
       final all = await db.assetsDao.getAll();
-      final gram = all.firstWhere((a) => a.id == 'gram_altin');
+      final has = all.firstWhere((a) => a.id == 'has_altin');
       final usd = all.firstWhere((a) => a.id == 'usd_try');
-      expect(gram.category, AssetCategory.gold);
+      expect(has.category, AssetCategory.gold);
       expect(usd.category, AssetCategory.currency);
     });
   });
@@ -90,7 +100,7 @@ void main() {
     test('upsert sonrası watchAll yeni veriyi yansıtıyor', () async {
       await db.priceQuotesDao.upsertQuote(
         PriceQuotesCompanion.insert(
-          assetId: 'gram_altin',
+          assetId: 'has_altin',
           buy: 6080.06,
           sell: 6082.91,
           changePercent: 0.95,
@@ -132,7 +142,7 @@ void main() {
       expect(quotes.first.sell, 46.82); // güncel değer
     });
 
-    test('upsertAll 14 asset için batch çalışıyor', () async {
+    test('upsertAll 10 asset için batch çalışıyor', () async {
       final quotes = kSeedAssets
           .map(
             (a) => PriceQuotesCompanion.insert(
@@ -147,7 +157,7 @@ void main() {
           .toList();
       await db.priceQuotesDao.upsertAll(quotes);
       final all = await db.priceQuotesDao.watchAll().first;
-      expect(all.length, 14);
+      expect(all.length, 10);
     });
 
     test('watchByAssetId belirli varlığı izliyor', () async {
@@ -164,41 +174,6 @@ void main() {
       final q = await db.priceQuotesDao.watchByAssetId('eur_try').first;
       expect(q, isNotNull);
       expect(q!.changeDirection, PriceDirection.down);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // PortfolioItemsDao
-  // ---------------------------------------------------------------------------
-
-  group('PortfolioItemsDao', () {
-    setUp(() async {
-      await db.assetsDao.seedIfEmpty(kSeedAssets);
-    });
-
-    test('insert, update, delete CRUD tam çalışıyor', () async {
-      final id = await db.portfolioItemsDao.insertItem(
-        PortfolioItemsCompanion.insert(
-          assetId: 'gram_altin',
-          amount: 10.5,
-          avgCostTry: 3980.0,
-          addedAt: DateTime(2025, 3, 15),
-        ),
-      );
-
-      var items = await db.portfolioItemsDao.watchAll().first;
-      expect(items.length, 1);
-      expect(items.first.amount, 10.5);
-
-      await db.portfolioItemsDao.updateItem(
-        PortfolioItemsCompanion(id: Value(id), amount: const Value(11.0)),
-      );
-      items = await db.portfolioItemsDao.watchAll().first;
-      expect(items.first.amount, 11.0);
-
-      await db.portfolioItemsDao.deleteItem(id);
-      items = await db.portfolioItemsDao.watchAll().first;
-      expect(items.isEmpty, isTrue);
     });
   });
 

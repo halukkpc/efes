@@ -12,9 +12,9 @@ import 'package:efes/shared/mock/asset_category.dart';
 import 'package:efes/shared/mock/price_direction.dart';
 
 const _asset = Asset(
-  id: 'gram_altin',
-  name: 'Gram Altın',
-  shortName: 'Gram',
+  id: 'has_altin',
+  name: 'Has Altın',
+  shortName: '24 Ayar',
   category: AssetCategory.gold,
   unit: 'gram',
   sortOrder: 0,
@@ -23,7 +23,7 @@ const _asset = Asset(
 
 PriceWithStatus _price(double buy, double sell) => PriceWithStatus(
   quote: PriceQuote(
-    assetId: 'gram_altin',
+    assetId: 'has_altin',
     buy: buy,
     sell: sell,
     changePercent: 1.0,

@@ -14,10 +14,6 @@ class AppIcons {
 
   // Alt navigasyon
   static const IconData navPrices = LucideIcons.list; // phosphor: list
-  static const IconData navPortfolio =
-      LucideIcons.pieChart; // phosphor: chartPieSlice
-  static const IconData navConverter =
-      LucideIcons.arrowRightLeft; // phosphor: arrowsLeftRight
 
   // Prices AppBar — tema geçişi (koyu temada güneş, açık temada ay göster).
   static const IconData lightMode = LucideIcons.sun;
@@ -29,15 +25,6 @@ class AppIcons {
   // StaleBanner
   static const IconData staleWarning =
       LucideIcons.alertTriangle; // phosphor: warning
-
-  // ConverterPage swap butonu
-  static const IconData swapDown = LucideIcons.arrowDown; // phosphor: arrowDown
-
-  // EmptyPortfolioView
-  static const IconData vault = LucideIcons.wallet; // phosphor: vault
-
-  // Portföy — kalem ekleme (FAB)
-  static const IconData add = LucideIcons.plus; // phosphor: plus
 
   // Favori işareti
   static const IconData star = LucideIcons.star; // phosphor: star

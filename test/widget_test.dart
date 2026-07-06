@@ -1,9 +1,6 @@
 // Efes — temel smoke test.
-// Uygulamanın kurulduğunu ve alt navigasyonun üç sekmesinin göründüğünü doğrular.
-// PricesPage/PortfolioPage artık sl'den Bloc çözüyor; test DI'ı in-memory DB +
-// sahte repository ile kurar. PortfolioBloc gerçek drift STREAM'ine abone olunca
-// teardown'da drift'in cleanup timer'ı FakeAsync'te asılı kalıyor; bu yüzden
-// smoke test'te stub'lanır (portföy mantığı portfolio_bloc_test'te doğrulanıyor).
+// Uygulamanın kurulduğunu ve alt navigasyonun dört sekmesinin göründüğünü doğrular.
+// PricesPage sl'den Bloc çözüyor; test DI'ı in-memory DB + sahte repository ile kurar.
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,36 +10,9 @@ import 'package:efes/core/constants/app_strings.dart';
 import 'package:efes/core/database/database.dart';
 import 'package:efes/core/di/service_locator.dart';
 import 'package:efes/core/settings/settings_controller.dart';
-import 'package:efes/features/converter/bloc/converter_bloc.dart';
-import 'package:efes/features/portfolio/bloc/portfolio_bloc.dart';
 import 'package:efes/features/prices/bloc/prices_bloc.dart';
 
 import 'helpers/fake_price_repository.dart';
-
-/// Drift stream'lerine abone olmayan PortfolioBloc — smoke test'te timer sızıntısını
-/// önler. Tüm event'leri yutar, bloc PortfolioInitial'da kalır (skeleton render).
-class _StubPortfolioBloc extends PortfolioBloc {
-  _StubPortfolioBloc(AppDatabase db)
-    : super(
-        assetsDao: db.assetsDao,
-        portfolioItemsDao: db.portfolioItemsDao,
-        priceQuotesDao: db.priceQuotesDao,
-      );
-
-  @override
-  void add(PortfolioEvent event) {}
-}
-
-/// Aynı gerekçeyle stub'lanan ConverterBloc — drift stream aboneliği yok,
-/// ConverterInitial'da kalır (loader render). Converter mantığı
-/// converter_bloc_test'te doğrulanıyor.
-class _StubConverterBloc extends ConverterBloc {
-  _StubConverterBloc(AppDatabase db)
-    : super(assetsDao: db.assetsDao, priceQuotesDao: db.priceQuotesDao);
-
-  @override
-  void add(ConverterEvent event) {}
-}
 
 void main() {
   late AppDatabase db;
@@ -57,8 +27,6 @@ void main() {
     sl.registerFactory<PricesBloc>(
       () => PricesBloc(FakePriceRepository(db.priceQuotesDao), db.assetsDao),
     );
-    sl.registerFactory<PortfolioBloc>(() => _StubPortfolioBloc(db));
-    sl.registerFactory<ConverterBloc>(() => _StubConverterBloc(db));
     sl.registerLazySingleton<SettingsController>(() => SettingsController());
   });
 
@@ -75,8 +43,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100)); // assets getAll akışı
 
     expect(find.text(AppStrings.tabPrices), findsWidgets);
-    expect(find.text(AppStrings.tabPortfolio), findsWidgets);
-    expect(find.text(AppStrings.tabConverter), findsWidgets);
+    expect(find.text(AppStrings.tabInstagram), findsWidgets);
+    expect(find.text(AppStrings.tabHarita), findsWidgets);
     expect(find.text(AppStrings.tabAbout), findsWidgets);
     // Marka şeridi her sekmede görünür.
     expect(find.text(AppStrings.brandName), findsWidgets);

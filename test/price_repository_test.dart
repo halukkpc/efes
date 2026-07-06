@@ -9,16 +9,14 @@ import 'package:efes/core/database/database.dart';
 import 'package:efes/core/network/models/truncgil_exception.dart';
 import 'package:efes/core/network/models/truncgil_quote.dart';
 import 'package:efes/core/network/models/truncgil_response.dart';
-import 'package:efes/core/network/truncgil_api_client.dart';
+import 'package:efes/core/network/price_api_client.dart';
 import 'package:efes/features/prices/data/models/price_with_status.dart';
 import 'package:efes/features/prices/data/models/refresh_result.dart';
 import 'package:efes/features/prices/data/price_repository.dart';
 import 'package:efes/shared/mock/price_direction.dart';
 
 /// fetchToday()'i override eden sahte client — network yok, deterministik.
-class _FakeApi extends TruncgilApiClient {
-  _FakeApi() : super();
-
+class _FakeApi implements PriceApiClient {
   TruncgilResponse? next;
   Object? errorToThrow;
   Duration delay = Duration.zero;

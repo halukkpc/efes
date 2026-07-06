@@ -55,7 +55,7 @@ void main() {
       isA<PricesLoading>(),
       isA<PricesLoaded>()
           .having((s) => s.prices.length, 'prices.length', 1)
-          .having((s) => s.assets.length, 'assets.length', 14)
+          .having((s) => s.assets.length, 'assets.length', 10)
           .having((s) => s.isRefreshing, 'isRefreshing', false),
     ],
     verify: (_) => expect(fakeRepo.startAutoRefreshCalls, 1),
@@ -75,7 +75,7 @@ void main() {
     },
     expect: () => [
       isA<PricesLoading>(),
-      isA<PricesLoaded>().having((s) => s.assets.length, 'assets', 14),
+      isA<PricesLoaded>().having((s) => s.assets.length, 'assets', 10),
       isA<PricesLoaded>()
           .having((s) => s.assets.first.id, 'ilk varlık', 'usd_try')
           .having((s) => s.assets.first.isFavorite, 'favori', true),
