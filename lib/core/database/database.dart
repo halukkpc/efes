@@ -20,7 +20,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -157,6 +157,42 @@ class AppDatabase extends _$AppDatabase {
             );
           });
         });
+      }
+      // v13: v12'yi zaten çalıştırmış cihazlarda etiketler hâlâ küçük harfti
+      // (bu düzeltme v12'nin kendisine eklendiğinde, o kod o cihazlarda bir
+      // daha ÇALIŞMAZ — schemaVersion zaten 12'ye yükselmiş olur). Aynı
+      // büyük harf yazma işlemi burada TEKRAR uygulanır ki her cihaza ulaşsın.
+      if (from < 13) {
+        await (update(assets)..where((a) => a.id.equals('has_altin'))).write(
+          const AssetsCompanion(shortName: Value('GAUTRY')),
+        );
+        await (update(assets)..where((a) => a.id.equals('ceyrek'))).write(
+          const AssetsCompanion(shortName: Value('ÇEYREK')),
+        );
+        await (update(assets)..where((a) => a.id.equals('yarim'))).write(
+          const AssetsCompanion(shortName: Value('YARIM')),
+        );
+        await (update(assets)..where((a) => a.id.equals('tam'))).write(
+          const AssetsCompanion(shortName: Value('TÜM')),
+        );
+        await (update(assets)..where((a) => a.id.equals('ayar_22'))).write(
+          const AssetsCompanion(shortName: Value('1GR22K')),
+        );
+        await (update(assets)..where((a) => a.id.equals('ayar_24'))).write(
+          const AssetsCompanion(shortName: Value('1GR24K')),
+        );
+        await (update(assets)..where((a) => a.id.equals('gumus'))).write(
+          const AssetsCompanion(shortName: Value('GÜMÜŞ')),
+        );
+        await (update(assets)..where((a) => a.id.equals('usd_try'))).write(
+          const AssetsCompanion(name: Value('DOLAR')),
+        );
+        await (update(assets)..where((a) => a.id.equals('eur_try'))).write(
+          const AssetsCompanion(name: Value('EURO')),
+        );
+        await (update(assets)..where((a) => a.id.equals('gbp_try'))).write(
+          const AssetsCompanion(name: Value('STERLİN')),
+        );
       }
     },
   );
