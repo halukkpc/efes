@@ -20,7 +20,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -193,6 +193,36 @@ class AppDatabase extends _$AppDatabase {
         await (update(assets)..where((a) => a.id.equals('gbp_try'))).write(
           const AssetsCompanion(name: Value('STERLİN')),
         );
+      }
+      // v14: (bu sürümde denendi, v15'te terk edildi) — günlük % değişimi
+      // cihazda takip etmek için 3 kolon eklenmişti. Ham SQL kullanılıyor
+      // çünkü kolonlar artık PriceQuotes tablosunda tanımlı değil (v15'te
+      // kaldırıldı) — Dart getter'ları üzerinden referans verilemez.
+      if (from < 14) {
+        await m.database.customStatement(
+          'ALTER TABLE price_quotes ADD COLUMN open_buy REAL',
+        );
+        await m.database.customStatement(
+          'ALTER TABLE price_quotes ADD COLUMN open_sell REAL',
+        );
+        await m.database.customStatement(
+          'ALTER TABLE price_quotes ADD COLUMN open_date INTEGER',
+        );
+      }
+      // v15: Günlük % değişim referansı cihazdan (v14) worker'a taşındı —
+      // artık efes-price-proxy her gece yarısı gerçek açılışı kaydedip
+      // yanıta ekliyor (bkz. altinapi_client.dart, price_repository.dart).
+      // v14'ün kolonları artık kullanılmıyor, kaldırılır.
+      if (from < 15) {
+        for (final col in ['open_buy', 'open_sell', 'open_date']) {
+          try {
+            await m.database.customStatement(
+              'ALTER TABLE price_quotes DROP COLUMN $col',
+            );
+          } catch (_) {
+            // v14'ü hiç görmemiş cihazda kolon zaten yok — yok say.
+          }
+        }
       }
     },
   );

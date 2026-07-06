@@ -35,13 +35,12 @@ class _FakeApi implements PriceApiClient {
 TruncgilResponse _response({
   required DateTime updateDate,
   required Map<String, TruncgilQuote> rates,
-}) => TruncgilResponse(
-  meta: TruncgilMeta(updateDate: updateDate, minutesAgo: 0),
-  rates: rates,
-);
+}) => TruncgilResponse(meta: TruncgilMeta(updateDate: updateDate), rates: rates);
 
-TruncgilQuote _quote(double buy, double sell, double change) =>
-    TruncgilQuote(buying: buy, selling: sell, change: change, type: 'x');
+/// [openSell] verilmezse açılış yok kabul edilir (worker henüz göndermemiş
+/// gibi) — PriceRepository bu durumda o anki fiyatı geçici açılış sayar.
+TruncgilQuote _quote(double buy, double sell, {double? openSell}) =>
+    TruncgilQuote(buying: buy, selling: sell, openSelling: openSell);
 
 void main() {
   late AppDatabase db;
@@ -54,7 +53,7 @@ void main() {
     api = _FakeApi();
     api.next = _response(
       updateDate: DateTime.now(),
-      rates: {'USD': _quote(46.5, 46.6, 0.3)},
+      rates: {'USD': _quote(46.5, 46.6)},
     );
     repo = PriceRepository(
       dao: db.priceQuotesDao,
@@ -81,20 +80,37 @@ void main() {
     final usd = prices.firstWhere((p) => p.assetId == 'usd_try');
     expect(usd.quote.buy, 46.5);
     expect(usd.quote.sell, 46.6);
-    expect(usd.quote.changeDirection, PriceDirection.up); // change 0.3 > 0
+    // Worker açılış vermedi (openSell null) → o anki fiyat geçici açılış,
+    // değişim yok.
+    expect(usd.quote.changeDirection, PriceDirection.flat);
     expect(usd.isStale, isFalse);
+  });
+
+  test('worker açılışına göre % değişim hesaplanır', () async {
+    api.next = _response(
+      updateDate: DateTime.now(),
+      rates: {'USD': _quote(47.0, 47.1, openSell: 46.6)},
+    );
+    await repo.refresh();
+
+    final prices = await repo.watchPrices().firstWhere((l) => l.isNotEmpty);
+    final usd = prices.first;
+    expect(usd.quote.changeDirection, PriceDirection.up);
+    // (47.1 - 46.6) / 46.6 * 100
+    expect(usd.quote.changePercent, closeTo(1.073, 0.01));
   });
 
   test('changeDirection changePercent işaretinden türetiliyor', () async {
     api.next = _response(
       updateDate: DateTime.now(),
       rates: {
-        'USD': _quote(1, 1, 0.5), // up
-        'EUR': _quote(1, 1, -0.4), // down
-        'GBP': _quote(1, 1, 0), // flat
+        'USD': _quote(1, 1.1, openSell: 1), // up
+        'EUR': _quote(1, 0.9, openSell: 1), // down
+        'GBP': _quote(1, 1, openSell: 1), // flat
       },
     );
     await repo.refresh();
+
     final prices = await repo.watchPrices().firstWhere((l) => l.length == 3);
     PriceDirection dir(String id) =>
         prices.firstWhere((p) => p.assetId == id).quote.changeDirection;
@@ -110,7 +126,7 @@ void main() {
   test('2 dakikadan eski updatedAt için isStale=true', () async {
     api.next = _response(
       updateDate: DateTime.now().subtract(const Duration(minutes: 3)),
-      rates: {'USD': _quote(1, 1, 0)},
+      rates: {'USD': _quote(1, 1)},
     );
     await repo.refresh();
     final prices = await repo.watchPrices().firstWhere((l) => l.isNotEmpty);
@@ -120,7 +136,7 @@ void main() {
   test('taze updatedAt için isStale=false', () async {
     api.next = _response(
       updateDate: DateTime.now(),
-      rates: {'USD': _quote(1, 1, 0)},
+      rates: {'USD': _quote(1, 1)},
     );
     await repo.refresh();
     final prices = await repo.watchPrices().firstWhere((l) => l.isNotEmpty);
@@ -170,9 +186,9 @@ void main() {
     api.next = _response(
       updateDate: DateTime.now(),
       rates: {
-        'USD': _quote(46.5, 46.6, 0.3),
-        'ONS': _quote(0, 0, 0), // mapping'de yok
-        'UNKNOWN_KEY': _quote(1, 1, 0), // mapping'de yok
+        'USD': _quote(46.5, 46.6),
+        'ONS': _quote(0, 0), // mapping'de yok
+        'UNKNOWN_KEY': _quote(1, 1), // mapping'de yok
       },
     );
     final result = await repo.refresh();

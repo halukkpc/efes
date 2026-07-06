@@ -129,23 +129,35 @@ class _MarqueeState extends State<_Marquee>
       softWrap: false,
     );
 
+    final span = _textWidth + _gap;
+
     return SizedBox(
       height: _textHeight,
       child: ClipRect(
-        child: OverflowBox(
-          maxWidth: double.infinity,
-          alignment: Alignment.centerLeft,
-          child: Transform.translate(
-            offset: Offset(-_offset, 0),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                copy,
-                const SizedBox(width: _gap),
-                copy,
-              ],
-            ),
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Sabit 2 kopya, ekran metinden genişse bir noktada tükenip
+            // "boşluk → birden ileri zıplama" hissi veriyordu. Ekranı +1
+            // fazladan tur kadar dolduracak sayıda kopya üretmek bunu kesin
+            // çözer — kaç ekran genişliği olursa olsun hep yeterli içerik var.
+            final copyCount = (constraints.maxWidth / span).ceil() + 2;
+            return OverflowBox(
+              maxWidth: double.infinity,
+              alignment: Alignment.centerLeft,
+              child: Transform.translate(
+                offset: Offset(-_offset, 0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < copyCount; i++) ...[
+                      if (i > 0) const SizedBox(width: _gap),
+                      copy,
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

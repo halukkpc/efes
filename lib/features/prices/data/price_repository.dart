@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import '../../../core/database/database.dart';
 import '../../../core/network/asset_id_map.dart';
 import '../../../core/network/models/truncgil_exception.dart';
-import '../../../core/network/models/truncgil_quote.dart';
 import '../../../core/network/price_api_client.dart';
 import '../../../shared/mock/price_direction.dart';
 import 'models/price_with_status.dart';
@@ -91,6 +90,14 @@ class PriceRepository {
 
   /// API'den çeker, uygulama ID'lerine çevirip DB'ye yazar.
   ///
+  /// altinapi günlük % değişim vermediğinden (yalnızca anlık alış/satış)
+  /// bunu **worker'ın verdiği günün açılış fiyatına göre** hesaplarız
+  /// ([TruncgilQuote.openSelling] — worker her gece yarısı İstanbul saatiyle
+  /// bu referansı Cloudflare KV'ye kaydedip yanıta ekliyor, bkz.
+  /// altinapi_client.dart). Worker henüz bir açılış vermemişse (ör. servis
+  /// yeni kuruldu) o anki fiyat üzerinden % değişim 0 çıkar — kalıcı bir
+  /// durum değil, worker gece yarısı gerçek açılışı yazınca düzelir.
+  ///
   /// Hata durumunda DB'ye DOKUNMAZ (fetch başarısızsa upsert hiç çalışmaz),
   /// [RefreshFailure] döner. Üst üste çağrılırsa ilki bitene kadar
   /// [RefreshSkipped] döner (spam guard).
@@ -116,15 +123,21 @@ class PriceRepository {
           }
           continue;
         }
+
+        final openSell = q.openSelling ?? q.selling;
+        final changePercent = openSell > 0
+            ? (q.selling - openSell) / openSell * 100
+            : 0.0;
+
         companions.add(
           PriceQuotesCompanion.insert(
             assetId: entry.key,
             buy: q.buying,
             sell: q.selling,
-            changePercent: q.change,
-            changeDirection: _directionOf(q.change),
+            changePercent: changePercent,
+            changeDirection: _directionOf(changePercent),
             updatedAt: response.meta.updateDate,
-            source: Value(_sourceOf(q)),
+            source: const Value('altinapi'),
           ),
         );
       }
@@ -141,17 +154,12 @@ class PriceRepository {
     }
   }
 
-  /// changeDirection'ı changePercent işaretinden türetir (API doğrudan vermez).
+  /// changeDirection'ı changePercent işaretinden türetir.
   static PriceDirection _directionOf(double change) {
     if (change > 0) return PriceDirection.up;
     if (change < 0) return PriceDirection.down;
     return PriceDirection.flat;
   }
-
-  /// Günlük % değişim güvenilir mi (bkz. [TruncgilQuote.changeAvailable])?
-  /// UI bu alana bakıp güvenilmeyen kalemlerde % rozetini gizler.
-  static String _sourceOf(TruncgilQuote q) =>
-      q.changeAvailable ? 'truncgil' : 'altinapi';
 
   // ---------------------------------------------------------------------------
   // Yaşam döngüsü

@@ -36,11 +36,13 @@ class PriceRow extends StatefulWidget {
   /// sabit. Geniş altın fiyatları (₺41.673,37 @15px) tek satıra sığacak kadar.
   static const double columnWidth = 94;
 
-  /// İsim maks. genişliği — uzun adların ("İkibuçuk", "Sterlin") tek satıra
-  /// sığması için. Fiyat sütunları sabit ve sağa yaslı olduğundan bu değeri
+  /// İsim maks. genişliği — uzun adların ("STERLİN", "GAUTRY") tek satıra
+  /// sığması için. Büyük harf etiketler küçük harfe göre daha geniş olduğundan
+  /// (bkz. veri katmanında baştan büyük harf yazılan isimler) bu değer
+  /// artırıldı. Fiyat sütunları sabit ve sağa yaslı olduğundan bu değeri
   /// büyütmek onları kaydırmaz; sadece isim ile fiyat arasındaki boşluğu doldurur.
   /// Dar ekranda Expanded taşmayı engeller (metin sarılır).
-  static const double _nameMaxWidth = 98;
+  static const double _nameMaxWidth = 120;
 
   @override
   State<PriceRow> createState() => _PriceRowState();
@@ -161,7 +163,7 @@ class _PriceRowState extends State<PriceRow>
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 18,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       height: 1.15,
                       color: scheme.onSurface,
@@ -175,14 +177,12 @@ class _PriceRowState extends State<PriceRow>
               value: fmtPrice(quote.buy),
               percent: quote.changePercent,
               direction: quote.changeDirection,
-              hasChangeData: quote.source == 'truncgil',
             ),
             const SizedBox(width: AppSpacing.s2),
             _PriceColumn(
               value: fmtPrice(quote.sell),
               percent: quote.changePercent,
               direction: quote.changeDirection,
-              hasChangeData: quote.source == 'truncgil',
             ),
           ],
         ),
@@ -207,22 +207,17 @@ class _PriceRowState extends State<PriceRow>
   }
 }
 
-/// Tek fiyat sütunu: değer · değişim yüzdesi. Etiket üstteki başlıktan gelir.
+/// Tek fiyat sütunu: değer · değişim yüzdesi (günün açılışına göre, bkz.
+/// PriceRepository.refresh). Etiket üstteki başlıktan gelir.
 class _PriceColumn extends StatelessWidget {
   final String value;
   final double percent;
   final PriceDirection direction;
 
-  /// false ise kaynak günlük % değişim vermiyor demektir (bkz.
-  /// PriceRepository._sourceOf) — uydurma bir yüzde göstermek yerine "–"
-  /// gösterilir, kullanıcı yanıltılmaz.
-  final bool hasChangeData;
-
   const _PriceColumn({
     required this.value,
     required this.percent,
     required this.direction,
-    required this.hasChangeData,
   });
 
   @override
@@ -261,11 +256,11 @@ class _PriceColumn extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            hasChangeData ? '$arrow $sign${formatPercent(percent)}' : '–',
+            '$arrow $sign${formatPercent(percent)}',
             style: GoogleFonts.jetBrainsMono(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: hasChangeData ? color : colors.textSecondary,
+              color: color,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),

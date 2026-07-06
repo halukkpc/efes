@@ -11,14 +11,15 @@ import 'price_api_client.dart';
 /// süreliğine cache'ler (bkz. worker kodu) böylece binlerce kullanıcı olsa
 /// bile altinapi'ye giden gerçek istek sayısı rate limit'i zorlamaz.
 ///
-/// Tek kaynak: Truncgil'e hiç istek gitmez. Bunun iki sonucu var:
-///  - altinapi'nin karşılığı olmayan kalemler (İkibuçuk, Beşli, işçilikli
-///    Gram Altın) uygulamadan tamamen kaldırıldı (bkz. kRemovedGoldAssetIdsV9,
-///    kRemovedGoldAssetIdsV10).
-///  - altinapi günlük % değişim vermiyor (yalnızca bid/ask/timestamp) —
-///    bu yüzden tüm kotasyonlarda [TruncgilQuote.changeAvailable] false'tur;
-///    PriceRepository bunu 0 değişim olarak DB'ye yazar, price_row.dart da
-///    % rozetini gizler.
+/// Tek kaynak: Truncgil'e hiç istek gitmez. Bunun sonucu: altinapi'nin
+/// karşılığı olmayan kalemler (İkibuçuk, Beşli, işçilikli Gram Altın)
+/// uygulamadan tamamen kaldırıldı (bkz. kRemovedGoldAssetIdsV9,
+/// kRemovedGoldAssetIdsV10).
+///
+/// Worker ayrıca her gece yarısı (00:00 İstanbul) o anki fiyatı "günün
+/// açılışı" olarak Cloudflare KV'ye kaydedip her yanıta `openBid`/`openAsk`
+/// olarak ekliyor (bkz. worker kodu) — altinapi'nin kendisi günlük %
+/// değişim vermediğinden PriceRepository bu açılışa göre kendisi hesaplıyor.
 ///
 /// 'ALTIN' sembolü Has Altın'a (24 ayar, 995 milyem) karşılık gelir — canlı
 /// karşılaştırmayla doğrulandı (Harem Altın'ın HAS ALTIN satırıyla birebir
@@ -74,9 +75,8 @@ class AltinApiClient implements PriceApiClient {
           rates[legacyKey] = TruncgilQuote(
             buying: bid,
             selling: ask,
-            change: 0,
-            type: '',
-            changeAvailable: false,
+            openBuying: (entry['openBid'] as num?)?.toDouble(),
+            openSelling: (entry['openAsk'] as num?)?.toDouble(),
           );
         }
       }
@@ -90,7 +90,7 @@ class AltinApiClient implements PriceApiClient {
     }
 
     return TruncgilResponse(
-      meta: TruncgilMeta(updateDate: DateTime.now(), minutesAgo: 0),
+      meta: TruncgilMeta(updateDate: DateTime.now()),
       rates: rates,
     );
   }
