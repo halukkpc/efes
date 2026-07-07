@@ -20,7 +20,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -223,6 +223,15 @@ class AppDatabase extends _$AppDatabase {
             // v14'ü hiç görmemiş cihazda kolon zaten yok — yok say.
           }
         }
+      }
+      // v16: Gümüş (gumus), Dolar (usd_try), Euro (eur_try), Sterlin (gbp_try)
+      // kaldırıldı — artık uygulamada sadece 6 altın birimi var. Mevcut kurulumlara
+      // bu assetId'lerin fiyat kayıtları ve asset satırları silinir.
+      if (from < 16) {
+        await (delete(
+          priceQuotes,
+        )..where((q) => q.assetId.isIn(kRemovedAssetsV16))).go();
+        await (delete(assets)..where((a) => a.id.isIn(kRemovedAssetsV16))).go();
       }
     },
   );

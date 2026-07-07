@@ -35,7 +35,10 @@ class _FakeApi implements PriceApiClient {
 TruncgilResponse _response({
   required DateTime updateDate,
   required Map<String, TruncgilQuote> rates,
-}) => TruncgilResponse(meta: TruncgilMeta(updateDate: updateDate), rates: rates);
+}) => TruncgilResponse(
+  meta: TruncgilMeta(updateDate: updateDate),
+  rates: rates,
+);
 
 /// [openSell] verilmezse açılış yok kabul edilir (worker henüz göndermemiş
 /// gibi) — PriceRepository bu durumda o anki fiyatı geçici açılış sayar.
@@ -53,7 +56,13 @@ void main() {
     api = _FakeApi();
     api.next = _response(
       updateDate: DateTime.now(),
-      rates: {'USD': _quote(46.5, 46.6)},
+      rates: {
+        'HAS': _quote(6200.0, 6210.0), // has_altin + ayar_24
+        'CEYREKALTIN': _quote(6200.0, 6210.0),
+        'YARIMALTIN': _quote(12000.0, 12010.0),
+        'TAMALTIN': _quote(24800.0, 24810.0),
+        'AYAR22': _quote(6050.0, 6060.0),
+      },
     );
     repo = PriceRepository(
       dao: db.priceQuotesDao,
@@ -77,36 +86,36 @@ void main() {
     expect(result, isA<RefreshSuccess>());
 
     final prices = await repo.watchPrices().firstWhere((l) => l.isNotEmpty);
-    final usd = prices.firstWhere((p) => p.assetId == 'usd_try');
-    expect(usd.quote.buy, 46.5);
-    expect(usd.quote.sell, 46.6);
+    final ceyrek = prices.firstWhere((p) => p.assetId == 'ceyrek');
+    expect(ceyrek.quote.buy, 6200.0);
+    expect(ceyrek.quote.sell, 6210.0);
     // Worker açılış vermedi (openSell null) → o anki fiyat geçici açılış,
     // değişim yok.
-    expect(usd.quote.changeDirection, PriceDirection.flat);
-    expect(usd.isStale, isFalse);
+    expect(ceyrek.quote.changeDirection, PriceDirection.flat);
+    expect(ceyrek.isStale, isFalse);
   });
 
   test('worker açılışına göre % değişim hesaplanır', () async {
     api.next = _response(
       updateDate: DateTime.now(),
-      rates: {'USD': _quote(47.0, 47.1, openSell: 46.6)},
+      rates: {'CEYREKALTIN': _quote(6250.0, 6260.0, openSell: 6200.0)},
     );
     await repo.refresh();
 
     final prices = await repo.watchPrices().firstWhere((l) => l.isNotEmpty);
-    final usd = prices.first;
-    expect(usd.quote.changeDirection, PriceDirection.up);
-    // (47.1 - 46.6) / 46.6 * 100
-    expect(usd.quote.changePercent, closeTo(1.073, 0.01));
+    final ceyrek = prices.first;
+    expect(ceyrek.quote.changeDirection, PriceDirection.up);
+    // (6260 - 6200) / 6200 * 100
+    expect(ceyrek.quote.changePercent, closeTo(0.968, 0.01));
   });
 
   test('changeDirection changePercent işaretinden türetiliyor', () async {
     api.next = _response(
       updateDate: DateTime.now(),
       rates: {
-        'USD': _quote(1, 1.1, openSell: 1), // up
-        'EUR': _quote(1, 0.9, openSell: 1), // down
-        'GBP': _quote(1, 1, openSell: 1), // flat
+        'CEYREKALTIN': _quote(6300.0, 6310.0, openSell: 6200.0), // up
+        'YARIMALTIN': _quote(12000.0, 12010.0, openSell: 12400.0), // down
+        'TAMALTIN': _quote(24800.0, 24800.0, openSell: 24800.0), // flat
       },
     );
     await repo.refresh();
@@ -114,9 +123,9 @@ void main() {
     final prices = await repo.watchPrices().firstWhere((l) => l.length == 3);
     PriceDirection dir(String id) =>
         prices.firstWhere((p) => p.assetId == id).quote.changeDirection;
-    expect(dir('usd_try'), PriceDirection.up);
-    expect(dir('eur_try'), PriceDirection.down);
-    expect(dir('gbp_try'), PriceDirection.flat);
+    expect(dir('ceyrek'), PriceDirection.up);
+    expect(dir('yarim'), PriceDirection.down);
+    expect(dir('tam'), PriceDirection.flat);
   });
 
   // ---------------------------------------------------------------------------
@@ -126,21 +135,33 @@ void main() {
   test('2 dakikadan eski updatedAt için isStale=true', () async {
     api.next = _response(
       updateDate: DateTime.now().subtract(const Duration(minutes: 3)),
-      rates: {'USD': _quote(1, 1)},
+      rates: {
+        'HAS': _quote(6200.0, 6210.0),
+        'CEYREKALTIN': _quote(1, 1),
+        'YARIMALTIN': _quote(2, 2),
+        'TAMALTIN': _quote(3, 3),
+        'AYAR22': _quote(4, 4),
+      },
     );
     await repo.refresh();
     final prices = await repo.watchPrices().firstWhere((l) => l.isNotEmpty);
-    expect(prices.single.isStale, isTrue);
+    expect(prices.first.isStale, isTrue);
   });
 
   test('taze updatedAt için isStale=false', () async {
     api.next = _response(
       updateDate: DateTime.now(),
-      rates: {'USD': _quote(1, 1)},
+      rates: {
+        'HAS': _quote(6200.0, 6210.0),
+        'CEYREKALTIN': _quote(1, 1),
+        'YARIMALTIN': _quote(2, 2),
+        'TAMALTIN': _quote(3, 3),
+        'AYAR22': _quote(4, 4),
+      },
     );
     await repo.refresh();
     final prices = await repo.watchPrices().firstWhere((l) => l.isNotEmpty);
-    expect(prices.single.isStale, isFalse);
+    expect(prices.first.isStale, isFalse);
   });
 
   test(
@@ -163,7 +184,11 @@ void main() {
   test('API hatası mevcut DB verisini korur (offline-first)', () async {
     // Önce başarılı veri yaz.
     await repo.refresh();
-    expect((await db.priceQuotesDao.watchAll().first).single.sell, 46.6);
+    final initialQuotes = await db.priceQuotesDao.watchAll().first;
+    final ceyrekInitial = initialQuotes.firstWhere(
+      (q) => q.assetId == 'ceyrek',
+    );
+    expect(ceyrekInitial.sell, 6210.0);
 
     // Sonra hata fırlat.
     api.errorToThrow = const TruncgilApiException('İnternet bağlantısı yok');
@@ -174,8 +199,8 @@ void main() {
 
     // DB hâlâ eski veriyi tutuyor — bozulmadı.
     final quotes = await db.priceQuotesDao.watchAll().first;
-    expect(quotes.length, 1);
-    expect(quotes.single.sell, 46.6);
+    final ceyrekAfter = quotes.firstWhere((q) => q.assetId == 'ceyrek');
+    expect(ceyrekAfter.sell, 6210.0); // Hâlâ eski değer
   });
 
   // ---------------------------------------------------------------------------
@@ -186,17 +211,20 @@ void main() {
     api.next = _response(
       updateDate: DateTime.now(),
       rates: {
-        'USD': _quote(46.5, 46.6),
+        'CEYREKALTIN': _quote(6200.0, 6210.0),
         'ONS': _quote(0, 0), // mapping'de yok
         'UNKNOWN_KEY': _quote(1, 1), // mapping'de yok
       },
     );
     final result = await repo.refresh();
     expect(result, isA<RefreshSuccess>());
-    expect((result as RefreshSuccess).updatedCount, 1); // sadece USD yazıldı
+    expect(
+      (result as RefreshSuccess).updatedCount,
+      1,
+    ); // sadece CEYREKALTIN yazıldı
 
     final quotes = await db.priceQuotesDao.watchAll().first;
-    expect(quotes.map((q) => q.assetId).toList(), ['usd_try']);
+    expect(quotes.map((q) => q.assetId).toList(), ['ceyrek']);
   });
 
   // ---------------------------------------------------------------------------

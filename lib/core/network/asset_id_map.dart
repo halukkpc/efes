@@ -6,20 +6,14 @@
 /// Birden fazla assetId aynı API anahtarını paylaşabilir (ör. 'has_altin' ve
 /// 'ayar_24' ikisi de 'HAS' okur) — bu yüzden PriceRepository bu haritada
 /// (assetId → key) dolaşır, tersten (key → assetId) değil.
-/// Not: Gram Altın (işçilikli), İkibuçuk, Beşli, Ata, Ons kaldırıldı —
-/// altinapi karşılığı yok ya da kapsam dışı bırakıldı (bkz. v9-v12
-/// migration'ları, assets_dao.dart).
+/// Not: Gram Altın (işçilikli), İkibuçuk, Beşli, Ata, Ons, Gümüş, Dövizler
+/// kaldırıldı — v16'dan itibaren sadece altın birimleri var.
 const assetIdToApiKey = <String, String>{
   'ceyrek': 'CEYREKALTIN',
   'yarim': 'YARIMALTIN',
   'tam': 'TAMALTIN',
-  'usd_try': 'USD',
-  'eur_try': 'EUR',
-  'gbp_try': 'GBP',
-  // "Gautry" — altinapi'nin ALTIN sembolünden doğrudan gelir (has altın,
-  // 24 ayar). 'ayar_24' ("1gr24k") aynı veriyi ayrı bir satır olarak gösterir.
+  // "HAS" (24 ayar Has altın). 'ayar_24' ("1gr24k") aynı veriyi ayrı satır olarak gösterir.
   'has_altin': 'HAS',
   'ayar_24': 'HAS',
   'ayar_22': 'AYAR22', // "1gr22k"
-  'gumus': 'GUMUS',
 };

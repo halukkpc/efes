@@ -36,7 +36,7 @@ class PriceRow extends StatefulWidget {
   /// sabit. Geniş altın fiyatları (₺41.673,37 @15px) tek satıra sığacak kadar.
   static const double columnWidth = 94;
 
-  /// İsim maks. genişliği — uzun adların ("STERLİN", "GAUTRY") tek satıra
+  /// İsim maks. genişliği — uzun adların ("1GR22K", "1GR24K") tek satıra
   /// sığması için. Büyük harf etiketler küçük harfe göre daha geniş olduğundan
   /// (bkz. veri katmanında baştan büyük harf yazılan isimler) bu değer
   /// artırıldı. Fiyat sütunları sabit ve sağa yaslı olduğundan bu değeri

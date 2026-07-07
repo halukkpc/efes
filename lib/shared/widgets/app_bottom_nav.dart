@@ -51,6 +51,7 @@ class AppBottomNav extends StatelessWidget {
             ),
             _NavItem(
               icon: AppIcons.instagram,
+              imagePath: 'assets/images/instagram_icon.webp',
               label: AppStrings.tabInstagram,
               // Sayfa değil, harici bağlantı — hiçbir zaman "aktif" görünmez.
               active: false,
@@ -61,6 +62,7 @@ class AppBottomNav extends StatelessWidget {
             ),
             _NavItem(
               icon: AppIcons.mapPin,
+              imagePath: 'assets/images/maps_icon.webp',
               label: AppStrings.tabHarita,
               active: false,
               activeColor: colors.accent,
@@ -86,6 +88,7 @@ class AppBottomNav extends StatelessWidget {
 
 class _NavItem extends StatelessWidget {
   final IconData icon;
+  final String? imagePath;
   final String label;
   final bool active;
   final Color activeColor;
@@ -95,6 +98,7 @@ class _NavItem extends StatelessWidget {
 
   const _NavItem({
     required this.icon,
+    this.imagePath,
     required this.label,
     required this.active,
     required this.activeColor,
@@ -112,7 +116,15 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: iconSize, color: color),
+            if (imagePath != null)
+              Image.asset(
+                imagePath!,
+                width: iconSize,
+                height: iconSize,
+                color: color,
+              )
+            else
+              Icon(icon, size: iconSize, color: color),
             const SizedBox(height: AppSpacing.s1),
             Text(
               label,

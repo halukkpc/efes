@@ -17,12 +17,12 @@ final kOnsAsset = AssetsCompanion.insert(
 /// kısa adlar kullanılır. sortOrder mevcutların ardından.
 /// Not: İkibuçuk/Beşli v9'da kaldırıldı (bkz. kRemovedGoldAssetIdsV9).
 final kGoldCoinAssets = <AssetsCompanion>[
-  // Has altın (24 ayar) — ekranda "Gautry" olarak gösterilir (isim aramada
+  // Has altın (24 ayar) — ekranda "HAS" olarak gösterilir (isim aramada
   // "has" da eşleşsin diye açıklayıcı `name` korundu, `shortName` görünen).
   AssetsCompanion.insert(
     id: 'has_altin',
     name: '24 Ayar Has Altın',
-    shortName: 'GAUTRY',
+    shortName: 'HAS',
     category: AssetCategory.gold,
     unit: 'gram',
     sortOrder: const Value(0),
@@ -104,21 +104,24 @@ const kGoldSortOrderV7 = <String, int>{
   'ons': 16,
 };
 
-/// v12 ile mevcut kurulumlara yazılan güncel "BİRİM" kart sıralaması —
-/// Gautry, Çeyrek, Yarım, Tüm, 1gr22k, 1gr24k, Gümüş. kSeedAssets'teki
-/// `sortOrder` değerleriyle BİREBİR aynı olmalı.
+/// v12 ile mevcut kurulumlara yazılan "BİRİM" kart sıralaması. v16'da
+/// dövizler ve gümüş kaldırıldı — bu sabit eski kurulumlar için migration
+/// mantığında referans amaçlı tutulur.
 const kUnitSortOrderV12 = <String, int>{
-  'has_altin': 0, // Gautry
+  'has_altin': 0, // Gautry → HAS (v16)
   'ceyrek': 1,
   'yarim': 2,
   'tam': 3, // Tüm
   'ayar_22': 4, // 1gr22k
   'ayar_24': 5, // 1gr24k
-  'gumus': 6, // Gümüş
+  'gumus': 6, // Gümüş → kaldırıldı (v16)
 };
 
-/// 10 asset seed verisi (GAUTRY, ÇEYREK, YARIM, TÜM, 1GR22K, 1GR24K, GÜMÜŞ +
-/// 3 döviz). DB ilk açılışta AssetsDao.seedIfEmpty() ile yüklenir. Tüm
+/// v16 ile kaldırılan — Gümüş, Dolar, Euro, Sterlin artık uygulamada yok.
+const kRemovedAssetsV16 = <String>['gumus', 'usd_try', 'eur_try', 'gbp_try'];
+
+/// 6 asset seed verisi (HAS, ÇEYREK, YARIM, TÜM, 1GR22K, 1GR24K).
+/// DB ilk açılışta AssetsDao.seedIfEmpty() ile yüklenir. Tüm
 /// isimler baştan büyük harfle yazılır — Dart'ın `toUpperCase()`'i Türkçe
 /// i/İ ayrımını bilmediği için ("Sterlin" → "STERLIN" gibi yanlış sonuç
 /// verir), çalışma zamanında çevirmek yerine veride büyük harf tutulur.
@@ -147,34 +150,9 @@ final kSeedAssets = <AssetsCompanion>[
     unit: 'adet',
     sortOrder: const Value(3),
   ),
-  AssetsCompanion.insert(
-    id: 'usd_try',
-    name: 'DOLAR',
-    shortName: 'USD',
-    category: AssetCategory.currency,
-    unit: r'$',
-    sortOrder: const Value(5),
-  ),
-  AssetsCompanion.insert(
-    id: 'eur_try',
-    name: 'EURO',
-    shortName: 'EUR',
-    category: AssetCategory.currency,
-    unit: '€',
-    sortOrder: const Value(6),
-  ),
-  AssetsCompanion.insert(
-    id: 'gbp_try',
-    name: 'STERLİN',
-    shortName: 'GBP',
-    category: AssetCategory.currency,
-    unit: '£',
-    sortOrder: const Value(7),
-  ),
   ...kGoldCoinAssets,
   kAyar22Asset,
   kAyar24Asset,
-  kSilverAsset,
 ];
 
 @DriftAccessor(tables: [Assets])

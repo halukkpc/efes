@@ -108,7 +108,7 @@ class PriceRepository {
       final response = await _api.fetchToday();
 
       // assetId üzerinden dolaşılır (rates üzerinden değil): birden fazla
-      // assetId aynı API anahtarını paylaşabilir (ör. Gautry + 1gr24k, ikisi
+      // assetId aynı API anahtarını paylaşabilir (ör. HAS + 1gr24k, ikisi
       // de HAS'tan beslenir) — bu, apiKeyToAssetId'nin tersten (1:1) haritası
       // ile ifade edilemez, o yüzden kaynak harita [assetIdToApiKey] kullanılır.
       final companions = <PriceQuotesCompanion>[];

@@ -16,13 +16,13 @@ import 'helpers/fake_price_repository.dart';
 
 PriceWithStatus _samplePrice({bool isStale = false}) => PriceWithStatus(
   quote: PriceQuote(
-    assetId: 'usd_try',
-    buy: 46.5,
-    sell: 46.6,
+    assetId: 'ceyrek',
+    buy: 6200.0,
+    sell: 6205.0,
     changePercent: 0.3,
     changeDirection: PriceDirection.up,
     updatedAt: DateTime(2026, 7, 1, 12),
-    source: 'truncgil',
+    source: 'altinapi',
   ),
   isStale: isStale,
 );
@@ -55,7 +55,7 @@ void main() {
       isA<PricesLoading>(),
       isA<PricesLoaded>()
           .having((s) => s.prices.length, 'prices.length', 1)
-          .having((s) => s.assets.length, 'assets.length', 10)
+          .having((s) => s.assets.length, 'assets.length', 6)
           .having((s) => s.isRefreshing, 'isRefreshing', false),
     ],
     verify: (_) => expect(fakeRepo.startAutoRefreshCalls, 1),
@@ -69,15 +69,15 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10));
       fakeRepo.pushPrices([_samplePrice()]);
       await Future<void>.delayed(const Duration(milliseconds: 10));
-      // usd_try (sortOrder 5) favorilenince listenin en başına gelmeli.
-      bloc.add(const PricesFavoriteToggled('usd_try'));
+      // tam (sortOrder 3) favorilenince listenin en başına gelmeli.
+      bloc.add(const PricesFavoriteToggled('tam'));
       await Future<void>.delayed(const Duration(milliseconds: 20));
     },
     expect: () => [
       isA<PricesLoading>(),
-      isA<PricesLoaded>().having((s) => s.assets.length, 'assets', 10),
+      isA<PricesLoaded>().having((s) => s.assets.length, 'assets', 6),
       isA<PricesLoaded>()
-          .having((s) => s.assets.first.id, 'ilk varlık', 'usd_try')
+          .having((s) => s.assets.first.id, 'ilk varlık', 'tam')
           .having((s) => s.assets.first.isFavorite, 'favori', true),
     ],
   );
