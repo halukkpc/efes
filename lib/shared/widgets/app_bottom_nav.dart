@@ -117,12 +117,9 @@ class _NavItem extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (imagePath != null)
-              Image.asset(
-                imagePath!,
-                width: iconSize,
-                height: iconSize,
-                color: color,
-              )
+              // Renkli marka logosu (Instagram/Maps) — `color` tint UYGULANMAZ,
+              // yoksa logo tek renk bloğa döner. Orijinal renkleriyle gösterilir.
+              Image.asset(imagePath!, width: iconSize, height: iconSize)
             else
               Icon(icon, size: iconSize, color: color),
             const SizedBox(height: AppSpacing.s1),

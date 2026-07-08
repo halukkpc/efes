@@ -20,7 +20,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -232,6 +232,15 @@ class AppDatabase extends _$AppDatabase {
           priceQuotes,
         )..where((q) => q.assetId.isIn(kRemovedAssetsV16))).go();
         await (delete(assets)..where((a) => a.id.isIn(kRemovedAssetsV16))).go();
+      }
+      // v17: has_altin'in kısa adı GAUTRY → HAS olarak güncellenir. v12/v13'te
+      // GAUTRY yazılmıştı; o migration'lar o cihazlarda bir daha çalışmaz.
+      // Ayrı bir sürüm numarası ile her cihaza (v16'ya zaten çıkmış olsa bile)
+      // ulaşması garanti edilir.
+      if (from < 17) {
+        await (update(assets)..where((a) => a.id.equals('has_altin'))).write(
+          const AssetsCompanion(shortName: Value('HAS')),
+        );
       }
     },
   );
