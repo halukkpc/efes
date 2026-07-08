@@ -3,7 +3,12 @@ import 'truncgil_quote.dart';
 class TruncgilMeta {
   final DateTime updateDate;
 
-  const TruncgilMeta({required this.updateDate});
+  /// Sunucunun bildirdiği, desteklenen en düşük uygulama sürümü (ör. "1.2.0").
+  /// Worker yanıta bu alanı eklerse (henüz eklemeyebilir) zorunlu-güncelleme
+  /// kapısı bunu kullanır; null ise güncelleme zorlanmaz (bkz. UpdateService).
+  final String? minAppVersion;
+
+  const TruncgilMeta({required this.updateDate, this.minAppVersion});
 }
 
 class TruncgilResponse {

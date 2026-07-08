@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:efes/core/database/database.dart';
+import 'package:efes/core/network/connectivity_service.dart';
 import 'package:efes/core/network/models/truncgil_exception.dart';
 import 'package:efes/core/network/models/truncgil_quote.dart';
 import 'package:efes/core/network/models/truncgil_response.dart';
@@ -30,6 +31,22 @@ class _FakeApi implements PriceApiClient {
     if (err != null) throw err;
     return next!;
   }
+}
+
+/// Bağlantı durumunu test içinden kontrol edilebilir kılan sahte servis.
+class _FakeConnectivity implements ConnectivityService {
+  bool online;
+  int calls = 0;
+  _FakeConnectivity({this.online = true});
+
+  @override
+  Future<bool> hasConnection() async {
+    calls++;
+    return online;
+  }
+
+  @override
+  Stream<bool> get onStatusChanged => const Stream<bool>.empty();
 }
 
 TruncgilResponse _response({
@@ -257,6 +274,93 @@ void main() {
       repo.stopAutoRefresh();
       await Future<void>.delayed(const Duration(milliseconds: 80));
       expect(api.fetchCount, countAfterStart); // durdu, artmadı
+    },
+  );
+
+  // ---------------------------------------------------------------------------
+  // Bağlantı yok (connectivity)
+  // ---------------------------------------------------------------------------
+
+  test(
+    'bağlantı yokken istek hiç yapılmaz, RefreshNoConnection döner',
+    () async {
+      final conn = _FakeConnectivity(online: false);
+      final offlineRepo = PriceRepository(
+        dao: db.priceQuotesDao,
+        api: api,
+        connectivity: conn,
+      );
+      addTearDown(offlineRepo.dispose);
+
+      final result = await offlineRepo.refresh();
+
+      expect(result, isA<RefreshNoConnection>());
+      expect(api.fetchCount, 0); // doomed istek hiç yapılmadı
+      // DB'ye dokunulmadı.
+      final quotes = await db.priceQuotesDao.watchAll().first;
+      expect(quotes, isEmpty);
+    },
+  );
+
+  test('mevcut DB verisi bağlantı yokken korunur (offline-first)', () async {
+    // Önce online iken veri yaz.
+    final conn = _FakeConnectivity(online: true);
+    final repo2 = PriceRepository(
+      dao: db.priceQuotesDao,
+      api: api,
+      connectivity: conn,
+    );
+    addTearDown(repo2.dispose);
+    await repo2.refresh();
+    final before = await db.priceQuotesDao.watchAll().first;
+    expect(before, isNotEmpty);
+
+    // Sonra bağlantı düşsün.
+    conn.online = false;
+    final result = await repo2.refresh();
+
+    expect(result, isA<RefreshNoConnection>());
+    // Eski veri hâlâ yerinde.
+    final after = await db.priceQuotesDao.watchAll().first;
+    expect(after.length, before.length);
+  });
+
+  test(
+    'istek sırasında bağlantı düşerse (exception) RefreshNoConnection döner',
+    () async {
+      // Arayüz "online" görünüyor ama gerçek istek bağlantı hatasıyla düşüyor;
+      // hata anındaki reachability probe offline diyor → NoConnection.
+      final conn = _FakeConnectivity(online: true);
+      final flakyRepo = PriceRepository(
+        dao: db.priceQuotesDao,
+        api: api,
+        connectivity: conn,
+      );
+      addTearDown(flakyRepo.dispose);
+
+      api.errorToThrow = const TruncgilApiException('altinapi bağlantı hatası');
+      conn.online = false; // probe hata anında offline raporlar
+
+      final result = await flakyRepo.refresh();
+      expect(result, isA<RefreshNoConnection>());
+    },
+  );
+
+  test(
+    'bağlantı varken sunucu hatası RefreshFailure döner (NoConnection değil)',
+    () async {
+      final conn = _FakeConnectivity(online: true);
+      final repo2 = PriceRepository(
+        dao: db.priceQuotesDao,
+        api: api,
+        connectivity: conn,
+      );
+      addTearDown(repo2.dispose);
+
+      api.errorToThrow = const TruncgilApiException('500 sunucu hatası');
+      // Bağlantı var (online), yani hata gerçek bir sunucu/parse sorunudur.
+      final result = await repo2.refresh();
+      expect(result, isA<RefreshFailure>());
     },
   );
 }

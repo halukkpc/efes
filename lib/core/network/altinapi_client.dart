@@ -55,6 +55,7 @@ class AltinApiClient implements PriceApiClient {
   @override
   Future<TruncgilResponse> fetchToday() async {
     final rates = <String, TruncgilQuote>{};
+    String? minAppVersion;
 
     try {
       final response = await _dio.get<Map<String, dynamic>>(
@@ -62,6 +63,9 @@ class AltinApiClient implements PriceApiClient {
       );
       final data = response.data;
       if (data == null) throw const TruncgilApiException('Boş yanıt gövdesi');
+
+      // Zorunlu-güncelleme için worker'ın (varsa) bildirdiği en düşük sürüm.
+      minAppVersion = data['minAppVersion'] as String?;
 
       final list = data['data'];
       if (list is List) {
@@ -90,7 +94,10 @@ class AltinApiClient implements PriceApiClient {
     }
 
     return TruncgilResponse(
-      meta: TruncgilMeta(updateDate: DateTime.now()),
+      meta: TruncgilMeta(
+        updateDate: DateTime.now(),
+        minAppVersion: minAppVersion,
+      ),
       rates: rates,
     );
   }

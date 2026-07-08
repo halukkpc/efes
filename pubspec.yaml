@@ -59,6 +59,8 @@ dependencies:
   shared_preferences: ^2.3.2
   # İletişim: telefonu arama (tel:), web sitesi + Google Maps'i dışarıda açma.
   url_launcher: ^6.3.0
+  connectivity_plus: ^7.2.0
+  package_info_plus: ^10.2.0
 
 dev_dependencies:
   flutter_test:

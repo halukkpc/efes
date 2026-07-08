@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/constants/app_strings.dart';
 import '../../../core/database/database.dart';
+import '../../../core/network/connectivity_service.dart';
 import '../data/models/price_with_status.dart';
 import '../data/models/refresh_result.dart';
 import '../data/price_repository.dart';
@@ -21,13 +23,21 @@ part 'prices_state.dart';
 class PricesBloc extends Bloc<PricesEvent, PricesState> {
   final PriceRepository _repository;
   final AssetsDao _assetsDao;
+  final ConnectivityService _connectivity;
 
   /// Arka plan tazeleme aralığı — açılışta ayarlardan gelir (kalıcı seçim
   /// soğuk açılışta da uygulansın). Oturum içi değişimi SettingsPage doğrudan
   /// repository.startAutoRefresh ile canlı yapar.
   final Duration _refreshInterval;
 
+  /// Bağlantı düşünce şeridi göstermeden önce beklenen kısa süre — anlık
+  /// kopmalarda (tünel/asansör) titremeyi engeller.
+  static const _offlineDebounce = Duration(seconds: 2);
+
   StreamSubscription<List<PriceWithStatus>>? _pricesSub;
+  StreamSubscription<bool>? _connSub;
+  StreamSubscription<RefreshResult>? _outcomeSub;
+  Timer? _offlineTimer;
 
   /// Varlık metadata'sı — bir kez yüklenir, her PricesLoaded'a taşınır.
   List<Asset> _assets = const [];
@@ -35,12 +45,16 @@ class PricesBloc extends Bloc<PricesEvent, PricesState> {
   PricesBloc(
     this._repository,
     this._assetsDao, {
+    this._connectivity = const AlwaysOnlineConnectivity(),
     this._refreshInterval = const Duration(seconds: 15),
   }) : super(const PricesInitial()) {
     on<PricesSubscriptionRequested>(_onSubscriptionRequested);
     on<PricesRefreshRequested>(_onRefreshRequested);
     on<PricesFavoriteToggled>(_onFavoriteToggled);
     on<_PricesUpdated>(_onUpdated);
+    on<_PricesConnectivityChanged>(_onConnectivityChanged);
+    on<_PricesOfflineConfirmed>(_onOfflineConfirmed);
+    on<_PricesAutoOutcome>(_onAutoOutcome);
   }
 
   Future<void> _onFavoriteToggled(
@@ -67,6 +81,70 @@ class PricesBloc extends Bloc<PricesEvent, PricesState> {
     _pricesSub = _repository.watchPrices().listen(
       (prices) => add(_PricesUpdated(prices)),
     );
+    // Ağ arayüzü değişimini dinle — bağlantı kesilir kesilmez (2 dk eskime
+    // sayacını beklemeden) offline şeridini gösterebilmek için.
+    await _connSub?.cancel();
+    _connSub = _connectivity.onStatusChanged.listen(
+      (online) => add(_PricesConnectivityChanged(online)),
+    );
+    // Arka plan tazeleme sonuçlarını dinle — kullanıcı bir şey yapmadan
+    // "kaynak erişilemez / internet yok / sağlıklı" geçişlerinin şeride
+    // yansıması için.
+    await _outcomeSub?.cancel();
+    _outcomeSub = _repository.refreshOutcomes.listen(
+      (result) => add(_PricesAutoOutcome(result)),
+    );
+    // Soğuk açılışta hemen bir tazeleme tetikle: DB doluysa stream veriyi
+    // getirir; boş + bağlantı yoksa bu refresh ConnectionFailure'ı yüzeye
+    // çıkarır (aksi halde ilk auto-refresh tick'ine kadar boş beklerdik).
+    add(const PricesRefreshRequested());
+  }
+
+  /// Ağ arayüzü değişti. Düştüyse kısa bir debounce sonrası şeridi göster;
+  /// geri geldiyse hemen tazele (gerçekten erişilebilir mi refresh sonucu
+  /// belirler — captive portal'da isOffline true kalır).
+  void _onConnectivityChanged(
+    _PricesConnectivityChanged event,
+    Emitter<PricesState> emit,
+  ) {
+    _offlineTimer?.cancel();
+    if (event.online) {
+      add(const PricesRefreshRequested());
+    } else {
+      _offlineTimer = Timer(_offlineDebounce, () {
+        if (!isClosed) add(const _PricesOfflineConfirmed());
+      });
+    }
+  }
+
+  void _onOfflineConfirmed(
+    _PricesOfflineConfirmed event,
+    Emitter<PricesState> emit,
+  ) {
+    final s = state;
+    if (s is PricesLoaded) {
+      emit(s.copyWith(connection: PricesConnection.offline));
+    }
+  }
+
+  /// Arka plan tazelemesinin sonucu — yalnızca gösterilen bir liste varken
+  /// bağlantı/kaynak şeridini günceller (sessiz; isRefreshing'e dokunmaz).
+  /// Boş/soğuk-açılış durumlarını bloc-driven refresh yönetir.
+  void _onAutoOutcome(_PricesAutoOutcome event, Emitter<PricesState> emit) {
+    final s = state;
+    if (s is! PricesLoaded) return;
+    switch (event.result) {
+      case RefreshSuccess():
+        _offlineTimer?.cancel();
+        emit(s.copyWith(connection: PricesConnection.ok));
+      case RefreshNoConnection():
+        emit(s.copyWith(connection: PricesConnection.offline));
+      case RefreshFailure():
+        emit(s.copyWith(connection: PricesConnection.sourceUnavailable));
+      // Atlandı: bağlantı durumu hakkında bir şey söylemez.
+      case RefreshSkipped():
+        break;
+    }
   }
 
   void _onUpdated(_PricesUpdated event, Emitter<PricesState> emit) {
@@ -91,21 +169,53 @@ class PricesBloc extends Bloc<PricesEvent, PricesState> {
     final result = await _repository.refresh();
     final cur = state;
     switch (result) {
-      // Başarı/atlanma: stream yeni veriyi zaten getirecek, sadece göstergeyi in.
-      case RefreshSuccess() || RefreshSkipped():
-        if (cur is PricesLoaded) emit(cur.copyWith(isRefreshing: false));
-      // Hata: DB'de veri varsa sessiz fail (offline-first), yoksa hata göster.
-      case RefreshFailure(:final error):
+      // Başarı: bağlantı ve kaynak sağlıklı → şeridi temizle.
+      case RefreshSuccess():
+        _offlineTimer?.cancel();
         if (cur is PricesLoaded) {
-          emit(cur.copyWith(isRefreshing: false));
+          emit(
+            cur.copyWith(isRefreshing: false, connection: PricesConnection.ok),
+          );
+        }
+      // Atlandı (in-flight refresh vardı): bağlantı durumu hakkında bir şey
+      // söylemez, connection'a dokunma.
+      case RefreshSkipped():
+        if (cur is PricesLoaded) emit(cur.copyWith(isRefreshing: false));
+      // İnternet yok: DB'de veri varsa offline-first (fiyat korunur) + offline
+      // şeridi; hiç veri yoksa tam ekran "Bağlantı Yok".
+      case RefreshNoConnection():
+        if (cur is PricesLoaded) {
+          emit(
+            cur.copyWith(
+              isRefreshing: false,
+              connection: PricesConnection.offline,
+            ),
+          );
         } else {
-          emit(PricesError(message: error.message));
+          emit(const ConnectionFailure());
+        }
+      // Sunucu/parse hatası (bağlantı VAR): internet sorunu DEĞİL, fiyat kaynağı
+      // erişilemez. DB'de veri varsa "kaynak erişilemez" şeridi; yoksa genel
+      // sunucu hatası ekranı (kullanıcı kendi bağlantısını suçlamasın).
+      case RefreshFailure():
+        if (cur is PricesLoaded) {
+          emit(
+            cur.copyWith(
+              isRefreshing: false,
+              connection: PricesConnection.sourceUnavailable,
+            ),
+          );
+        } else {
+          emit(const PricesError(message: AppStrings.pricesErrorSourceBody));
         }
     }
   }
 
   @override
   Future<void> close() async {
+    _offlineTimer?.cancel();
+    await _connSub?.cancel();
+    await _outcomeSub?.cancel();
     await _pricesSub?.cancel();
     _repository.stopAutoRefresh();
     return super.close();

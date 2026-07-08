@@ -38,10 +38,37 @@ class AppStrings {
   static const buyLabel = 'Alış';
   static const sellLabel = 'Satış';
 
+  // Zorunlu güncelleme kapısı (UpdateGate)
+  static const updateRequiredTitle = 'Güncelleme Gerekli';
+  static const updateRequiredBody =
+      'Bu sürüm artık desteklenmiyor. Devam etmek için lütfen uygulamayı '
+      'güncelleyin.';
+  static const updateRequiredButton = 'Güncelle';
+  static const updateLaunchError = 'Mağaza açılamadı';
+
   // Fiyatlar — durum metinleri (BLoC state'leri)
   static const liveStatusUpdating = 'Güncelleniyor…';
   static const pricesErrorTitle = 'Fiyatlar yüklenemedi';
   static const pricesErrorRetry = 'Yeniden Dene';
+
+  /// Bağlantı VAR ama fiyat kaynağı erişilemez + hiç veri yokken gösterilen
+  /// gövde metni (kullanıcı kendi internetini suçlamasın).
+  static const pricesErrorSourceBody =
+      'Fiyat sunucusuna şu an ulaşılamıyor. Lütfen daha sonra tekrar deneyin.';
+
+  // Bağlantı yok ekranı (NoConnectionView) — tüm tab'larda ortak.
+  static const noConnectionTitle = 'Bağlantı Yok';
+  static const noConnectionMessage =
+      'Lütfen internet bağlantınızı kontrol edin.';
+  static const noConnectionRetry = 'Tekrar Dene';
+
+  // Bağlantı/kaynak şeritleri (ConnectionBanner) — veri varken; fiyatlar
+  // görünür kalır ama "canlı değil" uyarısı belirgin gösterilir.
+  static const offlineBannerTitle = 'İnternet bağlantısı yok';
+  static const offlineBannerSubtitle = 'Gösterilen fiyatlar güncel olmayabilir';
+  static const sourceBannerTitle = 'Fiyat sunucusuna ulaşılamıyor';
+  static const sourceBannerSubtitle =
+      'Bağlantınız var; birazdan tekrar denenecek';
 
   // Canlı durum göstergesi (LiveStatusIndicator)
   // Not: lastUpdatePrefix ile eşdeğer, ayrı tutuldu.

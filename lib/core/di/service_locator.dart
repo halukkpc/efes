@@ -4,8 +4,10 @@ import '../../features/prices/bloc/prices_bloc.dart';
 import '../../features/prices/data/price_repository.dart';
 import '../database/database.dart';
 import '../network/altinapi_client.dart';
+import '../network/connectivity_service.dart';
 import '../network/price_api_client.dart';
 import '../settings/settings_controller.dart';
+import '../update/update_service.dart';
 
 /// Global servis lokatörü.
 final GetIt sl = GetIt.instance;
@@ -36,11 +38,23 @@ Future<void> setupLocator() async {
   // AltinApiClient içinde otomatik yapılır (bkz. altinapi_client.dart).
   sl.registerLazySingleton<PriceApiClient>(() => AltinApiClient());
 
-  // d) Repository — DAO + ApiClient inject; dispose ile timer/stream temizlenir.
+  // c2) Bağlantı servisi — connectivity_plus + hafif reachability probe.
+  sl.registerLazySingleton<ConnectivityService>(
+    () => ConnectivityServiceImpl(),
+  );
+
+  // c3) Zorunlu-güncelleme kontrolü — sürüm bilgisini fiyat yanıtından okur.
+  sl.registerLazySingleton<UpdateService>(
+    () => UpdateServiceImpl(sl<PriceApiClient>()),
+  );
+
+  // d) Repository — DAO + ApiClient + ConnectivityService inject; dispose ile
+  // timer/stream temizlenir.
   sl.registerLazySingleton<PriceRepository>(
     () => PriceRepository(
       dao: sl<PriceQuotesDao>(),
       api: sl<PriceApiClient>(),
+      connectivity: sl<ConnectivityService>(),
     ),
     dispose: (repo) => repo.dispose(),
   );
@@ -50,6 +64,7 @@ Future<void> setupLocator() async {
     () => PricesBloc(
       sl<PriceRepository>(),
       sl<AssetsDao>(),
+      connectivity: sl<ConnectivityService>(),
       // Kaydedilmiş yenileme sıklığı soğuk açılışta da uygulansın.
       refreshInterval: sl<SettingsController>().refreshInterval,
     ),

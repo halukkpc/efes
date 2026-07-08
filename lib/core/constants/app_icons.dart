@@ -26,6 +26,12 @@ class AppIcons {
   static const IconData staleWarning =
       LucideIcons.alertTriangle; // phosphor: warning
 
+  // Bağlantı yok ekranı (NoConnectionView) / offline şeridi
+  static const IconData noConnection =
+      LucideIcons.wifiOff; // phosphor: wifi-slash
+  // Fiyat kaynağı (worker/altinapi) erişilemez şeridi
+  static const IconData sourceUnavailable = LucideIcons.cloudOff;
+
   // Favori işareti
   static const IconData star = LucideIcons.star; // phosphor: star
 

@@ -37,3 +37,33 @@ final class _PricesUpdated extends PricesEvent {
   @override
   List<Object?> get props => [prices];
 }
+
+/// Ağ arayüzü durumu değişti (connectivity_plus) — internal köprü (private).
+/// [online] false → bağlantı düştü; true → arayüz geri geldi (tazeleyip doğrula).
+final class _PricesConnectivityChanged extends PricesEvent {
+  final bool online;
+
+  const _PricesConnectivityChanged(this.online);
+
+  @override
+  List<Object?> get props => [online];
+}
+
+/// Bağlantı kısa süreli değil, gerçekten düştü (debounce sonrası doğrulandı) —
+/// internal köprü (private). Anlık kopmalarda şerit titremesin diye araya konur.
+final class _PricesOfflineConfirmed extends PricesEvent {
+  const _PricesOfflineConfirmed();
+}
+
+/// Arka plan (auto-refresh) tazelemesinin sonucu geldi — internal köprü
+/// (private). Kullanıcı hiçbir şey yapmadan, "internet yok" ↔ "kaynak
+/// erişilemez" ↔ "sağlıklı" geçişlerinin şeride yansıması için. isRefreshing'e
+/// dokunmaz (sessiz arka plan).
+final class _PricesAutoOutcome extends PricesEvent {
+  final RefreshResult result;
+
+  const _PricesAutoOutcome(this.result);
+
+  @override
+  List<Object?> get props => [result];
+}

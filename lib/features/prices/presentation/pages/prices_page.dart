@@ -7,7 +7,9 @@ import '../../../../core/database/database.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/settings/settings_controller.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/no_connection_view.dart';
 import '../../../../shared/mock/asset_category.dart';
+import '../../../../shared/widgets/connection_banner.dart';
 import '../../../../shared/widgets/live_status_indicator.dart';
 import '../../../../shared/widgets/stale_banner.dart';
 import '../../bloc/prices_bloc.dart';
@@ -92,15 +94,26 @@ class PricesView extends StatelessWidget {
         builder: (context, state) {
           return switch (state) {
             PricesInitial() || PricesLoading() => const _LoadingBody(),
+            ConnectionFailure() => NoConnectionView(
+              onRetry: () => context.read<PricesBloc>().add(
+                const PricesRefreshRequested(),
+              ),
+            ),
             PricesError(:final message) => _ErrorBody(message: message),
             // Boş liste (ilk açılış, DB henüz dolmadı) = yükleniyor kabul.
             PricesLoaded(:final prices) when prices.isEmpty =>
               const _LoadingBody(),
-            PricesLoaded(:final prices, :final assets, :final isRefreshing) =>
+            PricesLoaded(
+              :final prices,
+              :final assets,
+              :final isRefreshing,
+              :final connection,
+            ) =>
               _LoadedBody(
                 prices: prices,
                 assets: assets,
                 isRefreshing: isRefreshing,
+                connection: connection,
               ),
           };
         },
@@ -135,16 +148,18 @@ class _StatusLine extends StatelessWidget {
   }
 }
 
-/// Dolu durum — stale banner + refresh göstergesi + kartlar.
+/// Dolu durum — offline/stale banner + refresh göstergesi + kartlar.
 class _LoadedBody extends StatelessWidget {
   final List<PriceWithStatus> prices;
   final List<Asset> assets;
   final bool isRefreshing;
+  final PricesConnection connection;
 
   const _LoadedBody({
     required this.prices,
     required this.assets,
     required this.isRefreshing,
+    required this.connection,
   });
 
   @override
@@ -156,6 +171,9 @@ class _LoadedBody extends StatelessWidget {
     // Tüm liste aynı çağrıda güncellendiği için tek kontrol yeterli.
     final isStale = prices.any((p) => p.isStale);
     final lastUpdate = prices.first.quote.updatedAt;
+
+    void retry() =>
+        context.read<PricesBloc>().add(const PricesRefreshRequested());
 
     // Altın + gümüş (metal) tek "BİRİM" kartında birleşik — ayrı kart yok.
     // `assets` zaten sortOrder'a göre sıralı geldiğinden filtre sırayı bozmaz.
@@ -170,22 +188,33 @@ class _LoadedBody extends StatelessWidget {
         .where((a) => a.category == AssetCategory.currency)
         .toList();
 
+    // Öncelik: internet yok > kaynak erişilemez > veri eskidi > sorun yok.
+    final bool hasConnectionProblem = connection != PricesConnection.ok;
+    final Widget banner = switch (connection) {
+      PricesConnection.offline => ConnectionBanner.offline(
+        key: const ValueKey('offline-banner'),
+        onRetry: retry,
+      ),
+      PricesConnection.sourceUnavailable => ConnectionBanner.source(
+        key: const ValueKey('source-banner'),
+        onRetry: retry,
+      ),
+      PricesConnection.ok when isStale => StaleBanner(
+        key: const ValueKey('stale-banner'),
+        lastUpdate: lastUpdate,
+        onRefresh: retry,
+      ),
+      PricesConnection.ok => const SizedBox(
+        key: ValueKey('no-banner'),
+        width: double.infinity,
+      ),
+    };
+
     return Column(
       children: [
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
-          child: isStale
-              ? StaleBanner(
-                  key: const ValueKey('stale-banner'),
-                  lastUpdate: lastUpdate,
-                  onRefresh: () => context.read<PricesBloc>().add(
-                    const PricesRefreshRequested(),
-                  ),
-                )
-              : const SizedBox(
-                  key: ValueKey('no-banner'),
-                  width: double.infinity,
-                ),
+          child: banner,
         ),
         // Pull-to-refresh sırasında ince şerit — layout zıplamasın diye sabit 2px slot.
         SizedBox(
@@ -199,34 +228,40 @@ class _LoadedBody extends StatelessWidget {
               : null,
         ),
         Expanded(
-          child: RefreshIndicator(
-            color: colors.accent,
-            onRefresh: () async {
-              final bloc = context.read<PricesBloc>();
-              bloc.add(const PricesRefreshRequested());
-              // Refresh bitene kadar bekle (isRefreshing yeniden false olana dek).
-              await bloc.stream.firstWhere(
-                (s) => s is! PricesLoaded || !s.isRefreshing,
-              );
-            },
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                _PriceCard(
-                  header: AppStrings.sectionUnit,
-                  assets: unitAssets,
-                  priceById: priceById,
-                  dividerColor: colors.divider,
-                  scheme: scheme,
-                ),
-                _PriceCard(
-                  header: AppStrings.sectionCurrency,
-                  assets: currencyAssets,
-                  priceById: priceById,
-                  dividerColor: colors.divider,
-                  scheme: scheme,
-                ),
-              ],
+          // Bağlantı/kaynak sorununda fiyatları soluklaştır — "bu değerler canlı
+          // değil" hissini güçlendirir; fiyatlar yine görünür ve kaydırılabilir.
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: hasConnectionProblem ? 0.5 : 1,
+            child: RefreshIndicator(
+              color: colors.accent,
+              onRefresh: () async {
+                final bloc = context.read<PricesBloc>();
+                bloc.add(const PricesRefreshRequested());
+                // Refresh bitene kadar bekle (isRefreshing yeniden false olana dek).
+                await bloc.stream.firstWhere(
+                  (s) => s is! PricesLoaded || !s.isRefreshing,
+                );
+              },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  _PriceCard(
+                    header: AppStrings.sectionUnit,
+                    assets: unitAssets,
+                    priceById: priceById,
+                    dividerColor: colors.divider,
+                    scheme: scheme,
+                  ),
+                  _PriceCard(
+                    header: AppStrings.sectionCurrency,
+                    assets: currencyAssets,
+                    priceById: priceById,
+                    dividerColor: colors.divider,
+                    scheme: scheme,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

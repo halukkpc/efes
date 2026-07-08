@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'core/constants/app_strings.dart';
 import 'core/navigation/app_transitions.dart';
 import 'core/theme/app_theme.dart';
+import 'core/update/update_gate.dart';
 import 'root_shell.dart';
 
 /// Açılış ekranı — marka ("EFES KUYUMCULUK") kısa süre gösterilip ana kabuğa
@@ -41,7 +42,11 @@ class _SplashScreenState extends State<SplashScreen>
     _intro.forward();
     _timer = Timer(const Duration(milliseconds: 1800), () {
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(fadeRoute(const RootShell()));
+      // RootShell'i zorunlu-güncelleme kapısıyla sarmala: ana kabuk mount
+      // olunca bir kez sürüm kontrolü yapılır (fail-open).
+      Navigator.of(
+        context,
+      ).pushReplacement(fadeRoute(const UpdateGate(child: RootShell())));
     });
   }
 

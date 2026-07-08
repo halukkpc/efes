@@ -20,6 +20,14 @@ class RefreshFailure extends RefreshResult {
   const RefreshFailure(this.error);
 }
 
+/// İnternet bağlantısı yok — istek hiç yapılmadı veya bağlantı hatasıyla
+/// başarısız oldu. [RefreshFailure]'dan ayrı tutulur: UI bu durumda özel bir
+/// "Bağlantı Yok" ekranı gösterir (bkz. NoConnectionView). Offline-first: DB'de
+/// veri varsa BLoC bunu yine sessiz yutup stale veriyi korur.
+class RefreshNoConnection extends RefreshResult {
+  const RefreshNoConnection();
+}
+
 /// Zaten süren bir refresh vardı; yenisi başlatılmadı (pull-to-refresh spam guard).
 class RefreshSkipped extends RefreshResult {
   const RefreshSkipped();

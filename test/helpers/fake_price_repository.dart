@@ -37,6 +37,15 @@ class FakePriceRepository extends PriceRepository {
   @override
   Stream<List<PriceWithStatus>> watchPrices() => _controller.stream;
 
+  /// Arka plan tazeleme sonuç akışı — test bunun üzerinden auto-outcome iter.
+  final _outcomeController = StreamController<RefreshResult>.broadcast();
+
+  /// Test içinden arka plan (auto-refresh) sonucu iter.
+  void pushOutcome(RefreshResult result) => _outcomeController.add(result);
+
+  @override
+  Stream<RefreshResult> get refreshOutcomes => _outcomeController.stream;
+
   @override
   Future<RefreshResult> refresh() async => refreshResult;
 
@@ -53,5 +62,6 @@ class FakePriceRepository extends PriceRepository {
   @override
   Future<void> dispose() async {
     await _controller.close();
+    await _outcomeController.close();
   }
 }
