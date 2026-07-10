@@ -65,8 +65,8 @@ Future<void> setupLocator() async {
       sl<PriceRepository>(),
       sl<AssetsDao>(),
       connectivity: sl<ConnectivityService>(),
-      // Kaydedilmiş yenileme sıklığı soğuk açılışta da uygulansın.
-      refreshInterval: sl<SettingsController>().refreshInterval,
+      // Yenileme aralığı bloc'un 2 sn varsayılanı — ayarlanabilir değil
+      // (Ayarlar sayfası kaldırıldı; sıklık altinapi limitine sabitlendi).
     ),
   );
 }

@@ -19,12 +19,18 @@ class PriceWithStatus {
   Duration ageAt(DateTime now) => now.difference(quote.updatedAt);
 
   /// [quote]'un tazeliğini [now] anına göre hesaplayıp modeli üretir.
+  ///
+  /// [forceStale] true ise yaş eşiğin altında olsa bile stale sayılır — kaynağın
+  /// (altinapi) kendi bildirdiği "verim eski" sinyali (`sourceStale`) için;
+  /// bkz. [PriceRepository].
   factory PriceWithStatus.compute(
     PriceQuote quote, {
     required Duration staleThreshold,
     required DateTime now,
+    bool forceStale = false,
   }) {
-    final isStale = now.difference(quote.updatedAt) > staleThreshold;
+    final isStale =
+        forceStale || now.difference(quote.updatedAt) > staleThreshold;
     return PriceWithStatus(quote: quote, isStale: isStale);
   }
 }

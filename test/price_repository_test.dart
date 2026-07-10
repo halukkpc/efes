@@ -52,15 +52,26 @@ class _FakeConnectivity implements ConnectivityService {
 TruncgilResponse _response({
   required DateTime updateDate,
   required Map<String, TruncgilQuote> rates,
+  bool sourceStale = false,
 }) => TruncgilResponse(
-  meta: TruncgilMeta(updateDate: updateDate),
+  meta: TruncgilMeta(updateDate: updateDate, sourceStale: sourceStale),
   rates: rates,
 );
 
-/// [openSell] verilmezse açılış yok kabul edilir (worker henüz göndermemiş
-/// gibi) — PriceRepository bu durumda o anki fiyatı geçici açılış sayar.
-TruncgilQuote _quote(double buy, double sell, {double? openSell}) =>
-    TruncgilQuote(buying: buy, selling: sell, openSelling: openSell);
+/// [close] verilirse fark ona göre hesaplanır (Harem uyumu). [openSell]
+/// verilmezse açılış yok kabul edilir (worker henüz göndermemiş gibi) —
+/// PriceRepository bu durumda o anki fiyatı geçici açılış sayar.
+TruncgilQuote _quote(
+  double buy,
+  double sell, {
+  double? openSell,
+  double? close,
+}) => TruncgilQuote(
+  buying: buy,
+  selling: sell,
+  openSelling: openSell,
+  close: close,
+);
 
 void main() {
   late AppDatabase db;
@@ -112,7 +123,60 @@ void main() {
     expect(ceyrek.isStale, isFalse);
   });
 
-  test('worker açılışına göre % değişim hesaplanır', () async {
+  test(
+    'kaynak close verdiyse fark ona göre hesaplanır (Harem uyumu)',
+    () async {
+      api.next = _response(
+        updateDate: DateTime.now(),
+        rates: {
+          // close ≠ openSell ama açılışla tutarlı (sapma %1,6 < %3):
+          // close öncelikli olmalı.
+          'CEYREKALTIN': _quote(
+            6250.0,
+            6260.0,
+            openSell: 6200.0,
+            close: 6100.0,
+          ),
+        },
+      );
+      await repo.refresh();
+
+      final prices = await repo.watchPrices().firstWhere((l) => l.isNotEmpty);
+      final ceyrek = prices.first;
+      expect(ceyrek.quote.changeDirection, PriceDirection.up);
+      // (6260 - 6100) / 6100 * 100 — openSell (6200) DEĞİL, close esas alınır.
+      expect(ceyrek.quote.changePercent, closeTo(2.623, 0.01));
+    },
+  );
+
+  test(
+    'bayat close (açılıştan >%3 sapan) reddedilir, açılışa düşülür',
+    () async {
+      api.next = _response(
+        updateDate: DateTime.now(),
+        rates: {
+          // Canlı veride görülen bozukluk: Çeyrek'in kapanışı (12053) açılıştan
+          // (10215) %18 sapıyor — close ile hesap −%15,5 gibi imkânsız bir
+          // günlük fark üretirdi. Filtre bunu reddedip açılışı kullanmalı.
+          'CEYREKALTIN': _quote(
+            10091.0,
+            10188.0,
+            openSell: 10215.0,
+            close: 12053.0,
+          ),
+        },
+      );
+      await repo.refresh();
+
+      final prices = await repo.watchPrices().firstWhere((l) => l.isNotEmpty);
+      final ceyrek = prices.first;
+      // (10188 - 10215) / 10215 * 100 ≈ -0.264 — close (−15.5) DEĞİL.
+      expect(ceyrek.quote.changePercent, closeTo(-0.264, 0.01));
+      expect(ceyrek.quote.changeDirection, PriceDirection.down);
+    },
+  );
+
+  test('close yoksa worker açılışına göre % değişim hesaplanır', () async {
     api.next = _response(
       updateDate: DateTime.now(),
       rates: {'CEYREKALTIN': _quote(6250.0, 6260.0, openSell: 6200.0)},
@@ -179,6 +243,24 @@ void main() {
     await repo.refresh();
     final prices = await repo.watchPrices().firstWhere((l) => l.isNotEmpty);
     expect(prices.first.isStale, isFalse);
+  });
+
+  test('kaynak sourceStale=true derse taze updatedAt olsa da isStale=true '
+      '(forceStale)', () async {
+    api.next = _response(
+      updateDate: DateTime.now(), // yaş eşiğin çok altında
+      sourceStale: true, // ama kaynak kendi beslemesini eski diyor
+      rates: {
+        'HAS': _quote(6200.0, 6210.0),
+        'CEYREKALTIN': _quote(1, 1),
+        'YARIMALTIN': _quote(2, 2),
+        'TAMALTIN': _quote(3, 3),
+        'AYAR22': _quote(4, 4),
+      },
+    );
+    await repo.refresh();
+    final prices = await repo.watchPrices().firstWhere((l) => l.isNotEmpty);
+    expect(prices.first.isStale, isTrue);
   });
 
   test(

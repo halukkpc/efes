@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+'nin Splash Screen API'sinde windowSplashScreenAnimatedIcon
+     ZORUNLU bir kaynak ister; hiçbir ikon göstermemek için tamamen şeffaf bir
+     şekil kullanılır. Böylece açılışta uygulama ikonu YANIP GÖRÜNMEZ — kendi
+     Dart splash ekranımız (splash_screen.dart) devreye girene kadar sadece
+     düz zemin görünür. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@android:color/transparent" />
+</shape>

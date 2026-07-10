@@ -15,7 +15,7 @@ import 'shared/widgets/app_disclaimer_footer.dart';
 ///
 /// Alt navigasyonun 4 sekmesinden yalnızca 2'si gerçek sayfa (Fiyatlar,
 /// Hakkında) — Instagram ve Harita sekmeleri harici uygulama/tarayıcı açar,
-/// IndexedStack'te karşılığı yoktur (bkz. _onTap, _pageIndexFor).
+/// IndexedStack'te karşılığı yoktur (bkz. _onTap, _pageIndex).
 class RootShell extends StatefulWidget {
   const RootShell({super.key});
 

@@ -11,7 +11,7 @@ class AppStrings {
       'Fiyatlarımız bilgilendirme amaçlıdır. En güncel fiyatlar için, siz '
       'değerli müşterilerimizi mağazamıza bekleriz.';
 
-  // Alt navigasyon sekmeleri
+  // Yan menü (Drawer) seçenekleri — eskiden alt navigasyondaydı.
   static const tabPrices = 'Fiyatlar';
   static const tabInstagram = 'Instagram';
   static const tabHarita = 'Harita';
@@ -81,24 +81,10 @@ class AppStrings {
   static const staleBannerConnecting = 'bağlantı kontrol ediliyor';
   static const staleBannerRefresh = 'Yenile';
 
-  // Ayarlar sayfası — bölüm başlıkları zaten büyük harf (Türkçe İ/I için
-  // toUpperCase kullanılmıyor).
-  static const settingsTitle = 'Ayarlar';
-  static const settingsAppearance = 'GÖRÜNÜM';
-  static const themeDark = 'Koyu';
-  static const themeLight = 'Açık';
-  static const themeSystem = 'Sistem';
-  static const settingsData = 'VERİ YENİLEME SIKLIĞI';
-  static const refresh15 = '15 saniye';
-  static const refresh30 = '30 saniye';
-  static const refresh60 = '1 dakika';
-  static const settingsAbout = 'HAKKINDA';
-  static const settingsVersion = 'Sürüm';
-  static const settingsDataSource = 'Veri kaynağı';
+  // Ayarlar sayfası kaldırıldı (yenileme sıklığı 2 sn'ye sabitlendi, tema
+  // düğmesi Fiyatlar sayfasında) — kalan iki string AboutPage'in bağlantıları.
   static const settingsPrivacy = 'Gizlilik';
   static const settingsLicenses = 'Açık kaynak lisansları';
-  static const settingsDisclaimer =
-      'Bu uygulama yatırım tavsiyesi vermez; fiyatlar yalnızca bilgilendirme amaçlıdır.';
 
   // Gizlilik sayfası
   static const privacyTitle = 'Gizlilik';
@@ -106,7 +92,14 @@ class AppStrings {
       'Efes hiçbir kişisel veri toplamaz. Fiyat verileri altinapi.com genel '
       'API\'sinden alınır. Uygulama hesap/giriş gerektirmez, reklam veya '
       'takip içermez.\n\n'
-      'Ayarların (tema, yenileme sıklığı) cihazında yerel olarak tutulur.';
+      'Ayarların (tema, yenileme sıklığı) cihazında yerel olarak tutulur.\n\n'
+      'Veri Sorumlusu: Bu uygulama Logiko Studio tarafından geliştirilmiştir. '
+      'Uygulama KVKK kapsamında işlenen herhangi bir kişisel veri '
+      'toplamadığından ayrıca bir veri işleme faaliyeti bulunmamaktadır.';
+
+  /// [PrivacyPage]'deki "web'de görüntüle" bağlantısının etiketi — Play
+  /// Console'un istediği herkese açık URL'e (worker /privacy) çıkar.
+  static const privacyViewOnline = 'Web\'de görüntüle';
 
   // İletişim sayfası (mağaza bilgileri)
   static const settingsContact = 'İletişim';

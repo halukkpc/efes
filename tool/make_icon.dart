@@ -44,13 +44,14 @@ void main() {
 
   Directory('assets/icon').createSync(recursive: true);
 
-  // Koyu zemin — uygulamanın koyu tema arka planı (#0E1014).
-  final dark = img.ColorRgba8(0x0E, 0x10, 0x14, 255);
+  // Kirli beyaz zemin — telefon ikonunda logoyla kontrast oluşturan sıcak,
+  // saf beyaz olmayan ton (#F2EDE0).
+  final bg = img.ColorRgba8(0xF2, 0xED, 0xE0, 255);
   final transparent = img.ColorRgba8(0, 0, 0, 0);
 
   File(
     'assets/icon/app_icon.png',
-  ).writeAsBytesSync(img.encodePng(compose(0.80, dark)));
+  ).writeAsBytesSync(img.encodePng(compose(0.80, bg)));
   File(
     'assets/icon/app_icon_foreground.png',
   ).writeAsBytesSync(img.encodePng(compose(0.78, transparent)));

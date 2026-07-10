@@ -40,6 +40,13 @@ kotlin {
     }
 }
 
+dependencies {
+    // Android 12+'nin uygulama ikonunu otomatik göstermesini engelleyip
+    // splash'i tamamen bizim kontrolümüze almak için (bkz. MainActivity.kt +
+    // values/styles.xml LaunchTheme).
+    implementation("androidx.core:core-splashscreen:1.0.1")
+}
+
 flutter {
     source = "../.."
 }

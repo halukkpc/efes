@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../constants/api_config.dart';
 import 'dio_client.dart';
 import 'models/truncgil_exception.dart';
 import 'models/truncgil_quote.dart';
@@ -29,8 +30,6 @@ import 'price_api_client.dart';
 /// arayüzünün ortak veri şekli olarak kaldı, Truncgil'e bağımlılık anlamına
 /// gelmiyor.
 class AltinApiClient implements PriceApiClient {
-  static const _workerUrl = 'https://efes-price-proxy.haluk-kpc.workers.dev';
-
   /// altinapi sembolü → uygulama içi eski (Truncgil'den kalma) key
   /// isimlendirmesi. asset_id_map.dart bu key'ler üzerinden assetId'ye eşler;
   /// yeniden yazmak yerine aynı isimlendirme korunuyor.
@@ -56,16 +55,30 @@ class AltinApiClient implements PriceApiClient {
   Future<TruncgilResponse> fetchToday() async {
     final rates = <String, TruncgilQuote>{};
     String? minAppVersion;
+    // Sunucunun (altinapi) kendi bildirdiği veri zamanı/tazelik durumu —
+    // eksik/parse edilemezse aşağıda DateTime.now()/false'a düşülür.
+    DateTime? sourceUpdatedAt;
+    var sourceStale = false;
 
     try {
       final response = await _dio.get<Map<String, dynamic>>(
-        '$_workerUrl/prices',
+        '${ApiConfig.workerBaseUrl}/prices',
       );
       final data = response.data;
       if (data == null) throw const TruncgilApiException('Boş yanıt gövdesi');
 
       // Zorunlu-güncelleme için worker'ın (varsa) bildirdiği en düşük sürüm.
       minAppVersion = data['minAppVersion'] as String?;
+
+      // altinapi'nin KENDİ bildirdiği veri yaşı — worker bunu aynen geçiriyor.
+      // Kullanılmasının sebebi: istemcinin fetch anını değil, verinin gerçek
+      // yaşını yansıtmak ("yanlış fiyat gösterme" prensibi). Yoksa/parse
+      // edilemezse aşağıda DateTime.now() geri düşer.
+      final updatedAtRaw = data['updatedAt'] as String?;
+      if (updatedAtRaw != null) {
+        sourceUpdatedAt = DateTime.tryParse(updatedAtRaw);
+      }
+      sourceStale = data['stale'] as bool? ?? false;
 
       final list = data['data'];
       if (list is List) {
@@ -81,6 +94,7 @@ class AltinApiClient implements PriceApiClient {
             selling: ask,
             openBuying: (entry['openBid'] as num?)?.toDouble(),
             openSelling: (entry['openAsk'] as num?)?.toDouble(),
+            close: (entry['close'] as num?)?.toDouble(),
           );
         }
       }
@@ -95,8 +109,10 @@ class AltinApiClient implements PriceApiClient {
 
     return TruncgilResponse(
       meta: TruncgilMeta(
-        updateDate: DateTime.now(),
+        // Sunucu zamanı yoksa/parse edilemezse istemci zamanına düş.
+        updateDate: sourceUpdatedAt ?? DateTime.now(),
         minAppVersion: minAppVersion,
+        sourceStale: sourceStale,
       ),
       rates: rates,
     );

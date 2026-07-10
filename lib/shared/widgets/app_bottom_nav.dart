@@ -23,7 +23,7 @@ class AppBottomNav extends StatelessWidget {
   static const _inactiveColor = Color(0xFF7C828E);
 
   static const double _barHeight = 78;
-  static const double _iconSize = 24;
+  static const double _iconSize = 26;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +51,7 @@ class AppBottomNav extends StatelessWidget {
             ),
             _NavItem(
               icon: AppIcons.instagram,
-              imagePath: 'assets/images/instagram_icon.webp',
+              imagePath: 'assets/images/instagram_icon.png',
               label: AppStrings.tabInstagram,
               // Sayfa değil, harici bağlantı — hiçbir zaman "aktif" görünmez.
               active: false,
@@ -119,14 +119,22 @@ class _NavItem extends StatelessWidget {
             if (imagePath != null)
               // Renkli marka logosu (Instagram/Maps) — `color` tint UYGULANMAZ,
               // yoksa logo tek renk bloğa döner. Orijinal renkleriyle gösterilir.
-              Image.asset(imagePath!, width: iconSize, height: iconSize)
+              // errorBuilder: dosya eksik/bozuksa kırmızı hata kutusu yerine
+              // ikon setindeki karşılığına düşer.
+              Image.asset(
+                imagePath!,
+                width: iconSize,
+                height: iconSize,
+                errorBuilder: (_, _, _) =>
+                    Icon(icon, size: iconSize, color: color),
+              )
             else
               Icon(icon, size: iconSize, color: color),
             const SizedBox(height: AppSpacing.s1),
             Text(
               label,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: color,
               ),

@@ -25,9 +25,10 @@ class PricesBloc extends Bloc<PricesEvent, PricesState> {
   final AssetsDao _assetsDao;
   final ConnectivityService _connectivity;
 
-  /// Arka plan tazeleme aralığı — açılışta ayarlardan gelir (kalıcı seçim
-  /// soğuk açılışta da uygulansın). Oturum içi değişimi SettingsPage doğrudan
-  /// repository.startAutoRefresh ile canlı yapar.
+  /// Arka plan tazeleme aralığı. 2 sn sabit: altinapi Starter limiti
+  /// 30 istek/dk (= 2 sn'de 1) ve worker cache'i de 2 sn — kullanıcıya
+  /// seçenek sunulmuyor (Ayarlar sayfası kaldırıldı), testler kendi
+  /// değerini geçebilir.
   final Duration _refreshInterval;
 
   /// Bağlantı düşünce şeridi göstermeden önce beklenen kısa süre — anlık
@@ -46,7 +47,7 @@ class PricesBloc extends Bloc<PricesEvent, PricesState> {
     this._repository,
     this._assetsDao, {
     this._connectivity = const AlwaysOnlineConnectivity(),
-    this._refreshInterval = const Duration(seconds: 15),
+    this._refreshInterval = const Duration(seconds: 2),
   }) : super(const PricesInitial()) {
     on<PricesSubscriptionRequested>(_onSubscriptionRequested);
     on<PricesRefreshRequested>(_onRefreshRequested);

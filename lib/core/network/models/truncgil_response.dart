@@ -8,7 +8,17 @@ class TruncgilMeta {
   /// kapısı bunu kullanır; null ise güncelleme zorlanmaz (bkz. UpdateService).
   final String? minAppVersion;
 
-  const TruncgilMeta({required this.updateDate, this.minAppVersion});
+  /// Kaynağın (altinapi) KENDİ bildirdiği "verim eski" bayrağı — worker'ın
+  /// eklediği bir şey değil, upstream yanıtından aynen geçiyor. true ise
+  /// altinapi'nin kendi beslemesi donmuş demektir; [PriceRepository] bunu
+  /// yerel eskime hesabından bağımsız bir ek sinyal olarak kullanır.
+  final bool sourceStale;
+
+  const TruncgilMeta({
+    required this.updateDate,
+    this.minAppVersion,
+    this.sourceStale = false,
+  });
 }
 
 class TruncgilResponse {

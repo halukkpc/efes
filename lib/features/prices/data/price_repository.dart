@@ -29,6 +29,12 @@ class PriceRepository {
   final PriceApiClient _api;
   final ConnectivityService _connectivity;
 
+  /// Kaynak kapanışının gece yarısı açılışından tolere edilen azami sapması
+  /// (oran). Gerçek bir "dünkü kapanış" açılıştan ancak gecelik hareket kadar
+  /// sapabilir (tipik <%1); canlı veride bozuk kapanışlar %4,4–%18 sapıyor —
+  /// %3 ikisini net ayırıyor (bkz. [refresh] dokümantasyonu).
+  static const double _maxCloseOpenDeviation = 0.03;
+
   /// Bu süreden eski veri stale sayılır.
   final Duration staleThreshold;
 
@@ -59,6 +65,11 @@ class PriceRepository {
 
   /// DB'den gelen son ham veri — stale timer bunun üzerinden yeniden yayınlar.
   List<PriceQuote> _latest = const [];
+
+  /// Son başarılı [refresh]'te kaynağın (altinapi) bildirdiği "verim eski"
+  /// sinyali — yerel yaş eşiğinden bağımsız, [_emit]'e ek stale sinyali olarak
+  /// taşınır. Kaynak bunu göndermiyorsa (varsayılan) false kalır, etkisizdir.
+  bool _sourceStale = false;
 
   bool _isRefreshing = false;
 
@@ -92,7 +103,12 @@ class PriceRepository {
     final now = DateTime.now();
     controller.add([
       for (final q in _latest)
-        PriceWithStatus.compute(q, staleThreshold: staleThreshold, now: now),
+        PriceWithStatus.compute(
+          q,
+          staleThreshold: staleThreshold,
+          now: now,
+          forceStale: _sourceStale,
+        ),
     ]);
   }
 
@@ -102,13 +118,22 @@ class PriceRepository {
 
   /// API'den çeker, uygulama ID'lerine çevirip DB'ye yazar.
   ///
-  /// altinapi günlük % değişim vermediğinden (yalnızca anlık alış/satış)
-  /// bunu **worker'ın verdiği günün açılış fiyatına göre** hesaplarız
-  /// ([TruncgilQuote.openSelling] — worker her gece yarısı İstanbul saatiyle
-  /// bu referansı Cloudflare KV'ye kaydedip yanıta ekliyor, bkz.
-  /// altinapi_client.dart). Worker henüz bir açılış vermemişse (ör. servis
-  /// yeni kuruldu) o anki fiyat üzerinden % değişim 0 çıkar — kalıcı bir
-  /// durum değil, worker gece yarısı gerçek açılışı yazınca düzelir.
+  /// Günlük fark, kaynağın (altinapi ← Harem) bildirdiği **kapanış**
+  /// ([TruncgilQuote.close]) üzerinden hesaplanır: Harem'in kendi ekranındaki
+  /// "Fark" sütunu birebir `(satış − close) / close` formülünü kullanıyor
+  /// (canlı karşılaştırmayla doğrulandı) — kuyumcu müşterisi Harem'le
+  /// karşılaştırdığında aynı yüzdeyi görmeli.
+  ///
+  /// **Bayat kapanış filtresi:** altinapi'nin `close` değeri kimi kalemlerde
+  /// haftalar öncesinden kalma (canlı örnek: Çeyrek'te açılıştan %18 sapma,
+  /// Dolar'da günün en düşüğünün bile altında bir "kapanış" → ekranda −%15,5
+  /// gibi imkânsız günlük farklar). Kapanış, gece yarısı açılışından
+  /// ([_maxCloseOpenDeviation]'dan) fazla sapıyorsa güvenilmez sayılır.
+  ///
+  /// `close` gelmeyen (Gümüş, Ons) ya da filtreye takılan kalemlerde worker'ın
+  /// gece yarısı kaydettiği açılışa ([TruncgilQuote.openSelling]) düşülür; o
+  /// da yoksa % değişim 0 çıkar — kalıcı değil, worker gece yarısı gerçek
+  /// açılışı yazınca düzelir.
   ///
   /// Hata durumunda DB'ye DOKUNMAZ (fetch başarısızsa upsert hiç çalışmaz),
   /// [RefreshFailure] döner. Üst üste çağrılırsa ilki bitene kadar
@@ -124,6 +149,7 @@ class PriceRepository {
       }
 
       final response = await _api.fetchToday();
+      _sourceStale = response.meta.sourceStale;
 
       // assetId üzerinden dolaşılır (rates üzerinden değil): birden fazla
       // assetId aynı API anahtarını paylaşabilir (ör. HAS + 1gr24k, ikisi
@@ -142,10 +168,24 @@ class PriceRepository {
           continue;
         }
 
+        // Harem uyumu: önce kaynak kapanışı — ama yalnızca açılışla tutarlıysa
+        // (bayat kapanış filtresi); yoksa/geçersizse worker açılışı (bkz.
+        // metot dokümantasyonu).
         final openSell = q.openSelling ?? q.selling;
-        final changePercent = openSell > 0
-            ? (q.selling - openSell) / openSell * 100
-            : 0.0;
+        final close = q.close;
+        final closeValid =
+            close != null &&
+            close > 0 &&
+            openSell > 0 &&
+            ((close - openSell) / openSell).abs() <= _maxCloseOpenDeviation;
+        final double changePercent;
+        if (closeValid) {
+          changePercent = (q.selling - close) / close * 100;
+        } else {
+          changePercent = openSell > 0
+              ? (q.selling - openSell) / openSell * 100
+              : 0.0;
+        }
 
         companions.add(
           PriceQuotesCompanion.insert(
@@ -196,7 +236,7 @@ class PriceRepository {
 
   /// Periyodik arka plan tazeleme başlatır. Lifecycle-aware başlatma/durdurma
   /// Parça 4'te (BLoC) yapılır; burada sadece mekanizma kurulur.
-  void startAutoRefresh({Duration interval = const Duration(seconds: 15)}) {
+  void startAutoRefresh({Duration interval = const Duration(seconds: 2)}) {
     _autoRefreshTimer?.cancel();
     _autoRefreshTimer = Timer.periodic(interval, (_) async {
       final result = await refresh();

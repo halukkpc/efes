@@ -12,7 +12,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 class AppIcons {
   AppIcons._();
 
-  // Alt navigasyon
+  // Alt navigasyon — Fiyatlar sekmesi
   static const IconData navPrices = LucideIcons.list; // phosphor: list
 
   // Prices AppBar — tema geçişi (koyu temada güneş, açık temada ay göster).

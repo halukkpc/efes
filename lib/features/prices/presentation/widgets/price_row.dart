@@ -12,11 +12,13 @@ import '../../data/models/price_with_status.dart';
 
 /// Tek bir varlık fiyat satırı — kart içinde kullanılır.
 ///
-/// Soldan sağa: [AssetIcon] · isim · Alış sütunu · Satış sütunu. "Alış/Satış"
+/// Üst satır tek çizgide: [AssetIcon] · isim · Alış sütunu · Satış sütunu —
+/// isim ile fiyatlar dikeyde ortalanıp aynı hizaya oturur. "Alış/Satış"
 /// etiketleri satır başına DEĞİL, listenin en üstünde tek sefer gösterilir
-/// (bkz. prices_page `_PriceColumnHeader`). Her fiyat sütununun altında değişim
-/// yüzdesi (yeşil ▲ / kırmızı ▼) — Truncgil alış/satış için ayrı değişim
-/// vermediğinden iki sütun da aynı `changePercent`i gösterir.
+/// (bkz. prices_page `_PriceColumnHeader`). Günlük fark (yeşil ▲ / kırmızı ▼)
+/// altta ayrı bir satırda, ismin altına hizalı görünür — kaynak kapanışına
+/// göre hesaplanır (kapanış tutarlıysa; bayat kapanış filtresi ve açılış
+/// fallback'i için bkz. PriceRepository.refresh).
 class PriceRow extends StatefulWidget {
   final Asset asset;
   final PriceWithStatus price;
@@ -36,13 +38,11 @@ class PriceRow extends StatefulWidget {
   /// sabit. Geniş altın fiyatları (₺41.673,37 @15px) tek satıra sığacak kadar.
   static const double columnWidth = 94;
 
-  /// İsim maks. genişliği — uzun adların ("1GR22K", "1GR24K") tek satıra
-  /// sığması için. Büyük harf etiketler küçük harfe göre daha geniş olduğundan
-  /// (bkz. veri katmanında baştan büyük harf yazılan isimler) bu değer
-  /// artırıldı. Fiyat sütunları sabit ve sağa yaslı olduğundan bu değeri
-  /// büyütmek onları kaydırmaz; sadece isim ile fiyat arasındaki boşluğu doldurur.
-  /// Dar ekranda Expanded taşmayı engeller (metin sarılır).
-  static const double _nameMaxWidth = 120;
+  /// Favori slotu (14) + varlık ikonu + isim-fiyat arası boşluk (s2) —
+  /// alttaki günlük fark etiketi bu kadar içeriden başlar, ismin SOL
+  /// kenarıyla aynı hizada durur.
+  static double _changeIndent(bool isCurrency) =>
+      14 + (isCurrency ? 30 : 10) + AppSpacing.s2;
 
   @override
   State<PriceRow> createState() => _PriceRowState();
@@ -136,53 +136,54 @@ class _PriceRowState extends State<PriceRow>
           left: 0, // birimler (nokta/sembol) iyice sola yaslı
           right: AppSpacing.s3,
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Favori işareti — sabit slot (hizalama kaymasın diye hep var).
-            SizedBox(
-              width: 14,
-              child: asset.isFavorite
-                  ? Icon(AppIcons.star, size: 12, color: colors.accent)
-                  : null,
-            ),
-            AssetIcon(
-              category: asset.category,
-              currencySymbol: currencySymbol,
-              size: isCurrency ? 30 : 10,
-            ),
-            const SizedBox(width: AppSpacing.s2),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: PriceRow._nameMaxWidth,
-                  ),
+            // Üst çizgi: isim + Alış + Satış — hepsi aynı hizada, tek satır.
+            Row(
+              children: [
+                // Favori işareti — sabit slot (hizalama kaymasın diye hep var).
+                SizedBox(
+                  width: 14,
+                  child: asset.isFavorite
+                      ? Icon(AppIcons.star, size: 12, color: colors.accent)
+                      : null,
+                ),
+                AssetIcon(
+                  category: asset.category,
+                  currencySymbol: currencySymbol,
+                  size: isCurrency ? 30 : 10,
+                ),
+                const SizedBox(width: AppSpacing.s2),
+                Expanded(
                   child: Text(
                     displayName,
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      height: 1.15,
                       color: scheme.onSurface,
                     ),
                   ),
                 ),
+                const SizedBox(width: AppSpacing.s2),
+                _PriceColumn(value: fmtPrice(quote.buy)),
+                const SizedBox(width: AppSpacing.s2),
+                _PriceColumn(value: fmtPrice(quote.sell)),
+              ],
+            ),
+            const SizedBox(height: 3),
+            // Alt çizgi: günlük fark — ismin sol kenarıyla aynı hizada.
+            Padding(
+              padding: EdgeInsets.only(
+                left: PriceRow._changeIndent(isCurrency),
               ),
-            ),
-            const SizedBox(width: AppSpacing.s2),
-            _PriceColumn(
-              value: fmtPrice(quote.buy),
-              percent: quote.changePercent,
-              direction: quote.changeDirection,
-            ),
-            const SizedBox(width: AppSpacing.s2),
-            _PriceColumn(
-              value: fmtPrice(quote.sell),
-              percent: quote.changePercent,
-              direction: quote.changeDirection,
+              child: _ChangeLabel(
+                percent: quote.changePercent,
+                direction: quote.changeDirection,
+              ),
             ),
           ],
         ),
@@ -207,23 +208,52 @@ class _PriceRowState extends State<PriceRow>
   }
 }
 
-/// Tek fiyat sütunu: değer · değişim yüzdesi (günün açılışına göre, bkz.
-/// PriceRepository.refresh). Etiket üstteki başlıktan gelir.
+/// Tek fiyat sütunu — yalnızca değer. Etiket üstteki başlıktan, günlük fark
+/// ismin altındaki [_ChangeLabel]'dan gelir.
 class _PriceColumn extends StatelessWidget {
   final String value;
+
+  const _PriceColumn({required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      width: PriceRow.columnWidth,
+      // Çok geniş değerler (ör. Ons Altın ~₺190.000) sığması için küçülür;
+      // normal değerler 15px kalır.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Text(
+          value,
+          maxLines: 1,
+          softWrap: false,
+          style: GoogleFonts.jetBrainsMono(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurface,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// İsim altındaki günlük fark — ok + işaret + renk üçlüsüyle (artış/düşüş
+/// asla yalnız renkle gösterilmez). Değer kaynak kapanışına göre hesaplanır
+/// (tutarlıysa — bayat kapanış filtresi için bkz. PriceRepository.refresh).
+class _ChangeLabel extends StatelessWidget {
   final double percent;
   final PriceDirection direction;
 
-  const _PriceColumn({
-    required this.value,
-    required this.percent,
-    required this.direction,
-  });
+  const _ChangeLabel({required this.percent, required this.direction});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final scheme = Theme.of(context).colorScheme;
 
     final (arrow, color, sign) = switch (direction) {
       PriceDirection.up => ('▲', colors.up, '+'),
@@ -231,40 +261,13 @@ class _PriceColumn extends StatelessWidget {
       PriceDirection.flat => ('＝', colors.neutral, ''),
     };
 
-    return SizedBox(
-      width: PriceRow.columnWidth,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Çok geniş değerler (ör. Ons Altın ~₺190.000) sığması için küçülür;
-          // normal değerler 15px kalır.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: Text(
-              value,
-              maxLines: 1,
-              softWrap: false,
-              style: GoogleFonts.jetBrainsMono(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurface,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            '$arrow $sign${formatPercent(percent)}',
-            style: GoogleFonts.jetBrainsMono(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: color,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
+    return Text(
+      '$arrow $sign${formatPercent(percent)}',
+      style: GoogleFonts.jetBrainsMono(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: color,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
   }

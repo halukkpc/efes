@@ -6,6 +6,13 @@ import '../../core/constants/app_strings.dart';
 import '../../core/constants/shop_info.dart';
 import '../../core/theme/app_theme.dart';
 
+/// Kart başlarındaki ikon/logo boyutu — Konum, Telefon, WhatsApp, Instagram,
+/// Çalışma saatleri satırlarının HEPSİ bunu kullanır (tek sabit, sürüklenme
+/// olmasın diye) ve alt navigasyondaki ikonlarla (bkz. AppBottomNav._iconSize)
+/// birebir aynı değeri taşır. Trailing/aksesuar ikonları (ok, yön oku) kasıtlı
+/// olarak daha küçük kalır — farklı bir görsel rol (asıl içerik değil).
+const double _kLeadingIconSize = 26;
+
 /// Efes Kuyumculuk mağaza bilgisi kart grubu — konum (Haritada Aç), telefon,
 /// WhatsApp, Instagram ve haftalık çalışma saatleri ("şu anda açık/kapalı").
 ///
@@ -46,6 +53,7 @@ class ShopInfoCards extends StatelessWidget {
         const SizedBox(height: AppSpacing.s3),
         _InfoTile(
           icon: AppIcons.whatsapp,
+          imagePath: 'assets/images/whatsapp_icon.png',
           label: AppStrings.contactWhatsappLabel,
           value: ShopInfo.whatsappDisplay,
           onTap: () => _launch(context, ShopInfo.whatsappUri),
@@ -53,6 +61,7 @@ class ShopInfoCards extends StatelessWidget {
         const SizedBox(height: AppSpacing.s3),
         _InfoTile(
           icon: AppIcons.instagram,
+          imagePath: 'assets/images/instagram_icon.png',
           label: AppStrings.contactInstagramLabel,
           value: ShopInfo.instagramDisplay,
           onTap: () => _launch(context, ShopInfo.instagramUri),
@@ -83,7 +92,16 @@ class _MapCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(AppIcons.mapPin, size: 22, color: colors.accent),
+              Image.asset(
+                'assets/images/maps_icon.webp',
+                width: _kLeadingIconSize,
+                height: _kLeadingIconSize,
+                errorBuilder: (_, _, _) => Icon(
+                  AppIcons.mapPin,
+                  size: _kLeadingIconSize,
+                  color: colors.accent,
+                ),
+              ),
               const SizedBox(width: AppSpacing.s3),
               Expanded(
                 child: Column(
@@ -127,12 +145,14 @@ class _MapCard extends StatelessWidget {
 /// değer · ok.
 class _InfoTile extends StatelessWidget {
   final IconData icon;
+  final String? imagePath;
   final String label;
   final String value;
   final VoidCallback onTap;
 
   const _InfoTile({
     required this.icon,
+    this.imagePath,
     required this.label,
     required this.value,
     required this.onTap,
@@ -147,7 +167,21 @@ class _InfoTile extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Icon(icon, size: 22, color: colors.accent),
+          if (imagePath != null)
+            // Renkli marka logosu (WhatsApp/Instagram) — tint UYGULANMAZ,
+            // yoksa logo tek renk bloğa döner. Orijinal renkleriyle gösterilir.
+            // errorBuilder: asset henüz eklenmemişse (ör. whatsapp_icon.webp
+            // kullanıcı tarafından yerleştirilene kadar) çökmek yerine ikon
+            // setindeki karşılığına düşer.
+            Image.asset(
+              imagePath!,
+              width: _kLeadingIconSize,
+              height: _kLeadingIconSize,
+              errorBuilder: (_, _, _) =>
+                  Icon(icon, size: _kLeadingIconSize, color: colors.accent),
+            )
+          else
+            Icon(icon, size: _kLeadingIconSize, color: colors.accent),
           const SizedBox(width: AppSpacing.s3),
           Expanded(
             child: Column(
@@ -184,7 +218,11 @@ class _HoursCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(AppIcons.clock, size: 22, color: colors.accent),
+              Icon(
+                AppIcons.clock,
+                size: _kLeadingIconSize,
+                color: colors.accent,
+              ),
               const SizedBox(width: AppSpacing.s3),
               Expanded(
                 child: Text(
