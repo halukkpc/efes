@@ -15,7 +15,7 @@ class AppStrings {
   static const tabPrices = 'Fiyatlar';
   static const tabInstagram = 'Instagram';
   static const tabHarita = 'Harita';
-  static const tabAbout = 'Hakkında';
+  static const tabContact = 'İletişim';
 
   // Hakkında sayfası — Efes Kuyumculuk tanıtımı
   static const aboutTitle = 'Hakkında';
@@ -47,7 +47,6 @@ class AppStrings {
   static const updateLaunchError = 'Mağaza açılamadı';
 
   // Fiyatlar — durum metinleri (BLoC state'leri)
-  static const liveStatusUpdating = 'Güncelleniyor…';
   static const pricesErrorTitle = 'Fiyatlar yüklenemedi';
   static const pricesErrorRetry = 'Yeniden Dene';
 
@@ -66,19 +65,13 @@ class AppStrings {
   // görünür kalır ama "canlı değil" uyarısı belirgin gösterilir.
   static const offlineBannerTitle = 'İnternet bağlantısı yok';
   static const offlineBannerSubtitle = 'Gösterilen fiyatlar güncel olmayabilir';
+  // Offline şeridinde son fiyat zamanı — "Son fiyat: 9 Tem 14:32".
+  static const offlineBannerLastPrefix = 'Son fiyat';
   static const sourceBannerTitle = 'Fiyat sunucusuna ulaşılamıyor';
   static const sourceBannerSubtitle =
       'Bağlantınız var; birazdan tekrar denenecek';
 
-  // Canlı durum göstergesi (LiveStatusIndicator)
-  // Not: lastUpdatePrefix ile eşdeğer, ayrı tutuldu.
-  static const liveStatusPrefix = 'Son güncelleme';
-  static const lastUpdatePrefix = 'Son güncelleme';
-
-  // Güncel-değil banner (StaleBanner)
-  static const staleBannerTitle = 'Fiyatlar güncel değil';
-  static const staleBannerLastPrefix = 'Son';
-  static const staleBannerConnecting = 'bağlantı kontrol ediliyor';
+  // Kaynak-erişilemez şeridindeki (ConnectionBanner) yenile düğmesi.
   static const staleBannerRefresh = 'Yenile';
 
   // Ayarlar sayfası kaldırıldı (yenileme sıklığı 2 sn'ye sabitlendi, tema
@@ -89,17 +82,12 @@ class AppStrings {
   // Gizlilik sayfası
   static const privacyTitle = 'Gizlilik';
   static const privacyBody =
-      'Efes hiçbir kişisel veri toplamaz. Fiyat verileri altinapi.com genel '
-      'API\'sinden alınır. Uygulama hesap/giriş gerektirmez, reklam veya '
-      'takip içermez.\n\n'
-      'Ayarların (tema, yenileme sıklığı) cihazında yerel olarak tutulur.\n\n'
-      'Veri Sorumlusu: Bu uygulama Logiko Studio tarafından geliştirilmiştir. '
-      'Uygulama KVKK kapsamında işlenen herhangi bir kişisel veri '
-      'toplamadığından ayrıca bir veri işleme faaliyeti bulunmamaktadır.';
-
-  /// [PrivacyPage]'deki "web'de görüntüle" bağlantısının etiketi — Play
-  /// Console'un istediği herkese açık URL'e (worker /privacy) çıkar.
-  static const privacyViewOnline = 'Web\'de görüntüle';
+      'Efes Kuyumculuk hiçbir kişisel veri toplamaz. Fiyat verileri '
+      'altinapi.com genel API\'sinden alınır. Uygulama hesap/giriş '
+      'gerektirmez, reklam veya takip içermez.\n\n'
+      'Uygulama ile ilgili tüm ayarlar, cihazınızda yerel olarak tutulur.\n\n'
+      'Bu uygulama, Efes Kuyumculuk müşterileri için Logiko Studio tarafından '
+      'geliştirilmiştir.';
 
   // İletişim sayfası (mağaza bilgileri)
   static const settingsContact = 'İletişim';

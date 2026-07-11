@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import '../../shared/mock/asset_category.dart';
 import '../../shared/mock/price_direction.dart';
@@ -251,7 +253,55 @@ class AppDatabase extends _$AppDatabase {
     return LazyDatabase(() async {
       final dir = await getApplicationDocumentsDirectory();
       final file = File(p.join(dir.path, 'efes.sqlite'));
+      // Bozuk dosya varsa aç(a)madan önce sil — aksi halde uygulama kalıcı
+      // olarak fiyat yükleyemez (brick). Kaybolan tek şey favoriler.
+      recoverIfCorrupt(file);
       return NativeDatabase.createInBackground(file);
     });
+  }
+
+  /// Bozuk bir SQLite dosyasını tespit edip siler ki bir sonraki açılışta
+  /// sıfırdan (sağlam) oluşturulsun. `PRAGMA quick_check` ile hızlı bir bütünlük
+  /// taraması yapar.
+  ///
+  /// **Yalnızca KESİN bozulma sinyalinde siler:** [SqliteException] (dosya SQLite
+  /// değil / okunamıyor) ya da quick_check `ok` dönmezse. Kütüphane yüklenememesi
+  /// gibi BELİRSİZ hatalarda dosyaya DOKUNMAZ — sağlam bir DB'yi yanlışlıkla yok
+  /// etmemek için (bu durumda normal açılış akışı devam eder).
+  ///
+  /// Kaybolan tek veri favorilerdir (fiyat cache'i ve varlık listesi yeniden
+  /// üretilebilir); açılmayan bir DB'ye kıyasla kabul edilebilir bir bedel.
+  @visibleForTesting
+  static void recoverIfCorrupt(File file) {
+    if (!file.existsSync() || file.lengthSync() == 0) return;
+    try {
+      final db = sqlite3.open(file.path);
+      try {
+        final rows = db.select('PRAGMA quick_check(1);');
+        final result = rows.isNotEmpty
+            ? (rows.first.values.first as String?)?.toLowerCase()
+            : null;
+        if (result != 'ok') _deleteQuietly(file);
+      } finally {
+        db.close();
+      }
+    } on SqliteException catch (_) {
+      // Dosya açılamıyor / "not a database" → bozuk, sil.
+      _deleteQuietly(file);
+    } catch (_) {
+      // Belirsiz hata (ör. native kütüphane yüklenemedi) → dosyayı KORU.
+    }
+  }
+
+  /// SQLite dosyasını ve WAL/SHM yan dosyalarını sessizce siler.
+  static void _deleteQuietly(File file) {
+    for (final path in [file.path, '${file.path}-wal', '${file.path}-shm']) {
+      try {
+        final f = File(path);
+        if (f.existsSync()) f.deleteSync();
+      } catch (_) {
+        // Silinemezse yapacak bir şey yok; açılış yine de denenir.
+      }
+    }
   }
 }

@@ -19,8 +19,8 @@ class AppIcons {
   static const IconData lightMode = LucideIcons.sun;
   static const IconData darkMode = LucideIcons.moon;
 
-  // Alt navigasyon — Hakkında sekmesi
-  static const IconData info = LucideIcons.info; // phosphor: info
+  // Alt navigasyon — İletişim sekmesi
+  static const IconData contact = LucideIcons.phone; // phosphor: phone
 
   // StaleBanner
   static const IconData staleWarning =

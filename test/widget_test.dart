@@ -50,7 +50,7 @@ void main() {
       expect(find.text(AppStrings.tabPrices), findsWidgets);
       expect(find.text(AppStrings.tabInstagram), findsWidgets);
       expect(find.text(AppStrings.tabHarita), findsWidgets);
-      expect(find.text(AppStrings.tabAbout), findsWidgets);
+      expect(find.text(AppStrings.tabContact), findsWidgets);
       // Marka şeridi her sekmede görünür.
       expect(find.text(AppStrings.brandName), findsWidgets);
 
@@ -59,7 +59,7 @@ void main() {
       // sürekli çalışan bir Ticker kullanır (bkz. app_disclaimer_footer.dart),
       // bu yüzden animasyon hiç "settle" olmaz; sabit süreli pump() ile
       // sayfa geçiş fade'ini bekliyoruz.
-      await tester.tap(find.text(AppStrings.tabAbout));
+      await tester.tap(find.text(AppStrings.tabContact));
       await tester.pump(const Duration(milliseconds: 250)); // sayfa fade'i
       expect(find.text(AppStrings.aboutHeading), findsOneWidget);
     },

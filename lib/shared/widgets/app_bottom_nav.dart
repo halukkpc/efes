@@ -71,8 +71,8 @@ class AppBottomNav extends StatelessWidget {
               onTap: () => onTap(2),
             ),
             _NavItem(
-              icon: AppIcons.info,
-              label: AppStrings.tabAbout,
+              icon: AppIcons.contact,
+              label: AppStrings.tabContact,
               active: currentIndex == 3,
               activeColor: colors.accent,
               inactiveColor: _inactiveColor,

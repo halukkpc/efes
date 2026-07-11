@@ -10,8 +10,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/no_connection_view.dart';
 import '../../../../shared/mock/asset_category.dart';
 import '../../../../shared/widgets/connection_banner.dart';
-import '../../../../shared/widgets/live_status_indicator.dart';
-import '../../../../shared/widgets/stale_banner.dart';
 import '../../bloc/prices_bloc.dart';
 import '../../data/models/price_with_status.dart';
 import '../widgets/price_row.dart';
@@ -59,8 +57,6 @@ class PricesView extends StatelessWidget {
                       style: AppTypography.screenTitle(scheme.onSurface),
                     ),
                     const SizedBox(height: 4),
-                    const _StatusLine(),
-                    const SizedBox(height: 2),
                     Text(
                       AppStrings.pricesInfoNote,
                       style: AppTypography.caption(colors.textSecondary),
@@ -100,9 +96,24 @@ class PricesView extends StatelessWidget {
               ),
             ),
             PricesError(:final message) => _ErrorBody(message: message),
-            // Boş liste (ilk açılış, DB henüz dolmadı) = yükleniyor kabul.
-            PricesLoaded(:final prices) when prices.isEmpty =>
-              const _LoadingBody(),
+            // Boş liste = henüz gösterecek fiyat yok. Bağlantı durumuna göre
+            // ayrıştır: ilk kurulumda uçak modu açılışında drift boş listeyi de
+            // yayınladığından state PricesLoaded(boş)'a düşer — o hâlde skeleton
+            // sonsuza kalırdı; onun yerine "Bağlantı Yok" / kaynak hatası göster.
+            PricesLoaded(:final prices, :final connection)
+                when prices.isEmpty =>
+              switch (connection) {
+                PricesConnection.offline => NoConnectionView(
+                  onRetry: () => context.read<PricesBloc>().add(
+                    const PricesRefreshRequested(),
+                  ),
+                ),
+                PricesConnection.sourceUnavailable => const _ErrorBody(
+                  message: AppStrings.pricesErrorSourceBody,
+                ),
+                // Bağlantı sorunu yok → veri gerçekten yolda, yükleniyor kabul.
+                PricesConnection.ok => const _LoadingBody(),
+              },
             PricesLoaded(
               :final prices,
               :final assets,
@@ -122,33 +133,7 @@ class PricesView extends StatelessWidget {
   }
 }
 
-/// AppBar altındaki durum satırı — veri varsa "Son güncelleme HH:mm",
-/// yoksa "Güncelleniyor…".
-class _StatusLine extends StatelessWidget {
-  const _StatusLine();
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<PricesBloc, PricesState>(
-      builder: (context, state) {
-        final lastUpdate = switch (state) {
-          PricesLoaded(:final prices) when prices.isNotEmpty =>
-            prices.first.quote.updatedAt,
-          _ => null,
-        };
-        if (lastUpdate != null) {
-          return LiveStatusIndicator(lastUpdate: lastUpdate);
-        }
-        return Text(
-          AppStrings.liveStatusUpdating,
-          style: AppTypography.caption(context.appColors.textSecondary),
-        );
-      },
-    );
-  }
-}
-
-/// Dolu durum — offline/stale banner + refresh göstergesi + kartlar.
+/// Dolu durum — bağlantı/kaynak şeridi + refresh göstergesi + kartlar.
 class _LoadedBody extends StatelessWidget {
   final List<PriceWithStatus> prices;
   final List<Asset> assets;
@@ -168,9 +153,6 @@ class _LoadedBody extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     final priceById = {for (final p in prices) p.assetId: p};
-    // Tüm liste aynı çağrıda güncellendiği için tek kontrol yeterli.
-    final isStale = prices.any((p) => p.isStale);
-    final lastUpdate = prices.first.quote.updatedAt;
 
     void retry() =>
         context.read<PricesBloc>().add(const PricesRefreshRequested());
@@ -194,15 +176,11 @@ class _LoadedBody extends StatelessWidget {
       PricesConnection.offline => ConnectionBanner.offline(
         key: const ValueKey('offline-banner'),
         onRetry: retry,
+        lastUpdate: prices.first.quote.updatedAt,
       ),
       PricesConnection.sourceUnavailable => ConnectionBanner.source(
         key: const ValueKey('source-banner'),
         onRetry: retry,
-      ),
-      PricesConnection.ok when isStale => StaleBanner(
-        key: const ValueKey('stale-banner'),
-        lastUpdate: lastUpdate,
-        onRefresh: retry,
       ),
       PricesConnection.ok => const SizedBox(
         key: ValueKey('no-banner'),

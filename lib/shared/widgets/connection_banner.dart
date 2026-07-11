@@ -34,15 +34,24 @@ class ConnectionBanner extends StatelessWidget {
   });
 
   /// İnternet yok — ciddi (kırmızı) ton.
-  factory ConnectionBanner.offline({Key? key, required VoidCallback onRetry}) =>
-      ConnectionBanner._(
-        key: key,
-        icon: AppIcons.noConnection,
-        title: AppStrings.offlineBannerTitle,
-        subtitle: AppStrings.offlineBannerSubtitle,
-        tone: _Tone.down,
-        onRetry: onRetry,
-      );
+  ///
+  /// [lastUpdate] verilirse alt satırda gösterilen fiyatın yaşı yazılır
+  /// ("Son fiyat: 9 Tem 14:32") — kullanıcı kaç günlük/saatlik veriye baktığını
+  /// görsün ("yanlış fiyat gösterme" prensibi). Yoksa genel uyarıya düşülür.
+  factory ConnectionBanner.offline({
+    Key? key,
+    required VoidCallback onRetry,
+    DateTime? lastUpdate,
+  }) => ConnectionBanner._(
+    key: key,
+    icon: AppIcons.noConnection,
+    title: AppStrings.offlineBannerTitle,
+    subtitle: lastUpdate != null
+        ? '${AppStrings.offlineBannerLastPrefix}: ${_formatLastUpdate(lastUpdate)}'
+        : AppStrings.offlineBannerSubtitle,
+    tone: _Tone.down,
+    onRetry: onRetry,
+  );
 
   /// Fiyat kaynağı erişilemez (bağlantı var) — geçici (turuncu) ton.
   factory ConnectionBanner.source({Key? key, required VoidCallback onRetry}) =>
@@ -107,6 +116,19 @@ class ConnectionBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "9 Tem 14:32" — Türkçe kısa ay + 24s saat. intl locale init gerektirmesin
+/// diye ay adları elde tutulur; yerel saate çevrilir.
+String _formatLastUpdate(DateTime dt) {
+  const months = [
+    'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
+    'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
+  ];
+  final local = dt.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${local.day} ${months[local.month - 1]} '
+      '${two(local.hour)}:${two(local.minute)}';
 }
 
 /// Şerit tonu — hangi semantik rengin kullanılacağını seçer.

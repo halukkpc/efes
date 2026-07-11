@@ -50,6 +50,9 @@ dependencies:
   # Lokal veritabanı.
   drift: ^2.22.0
   sqlite3_flutter_libs: ^0.5.26
+  # Açılıştan önce bozuk DB dosyasını tespit için (quick_check probe). Zaten
+  # drift üzerinden geliyordu; doğrudan import ettiğimiz için açıkça bağlandı.
+  sqlite3: ^3.3.0
   path_provider: ^2.1.4
   path: ^1.9.0
   get_it: ^9.2.1
