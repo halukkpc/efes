@@ -18,7 +18,9 @@ const double _kLeadingIconSize = 26;
 ///
 /// Hem İletişim hem Hakkında sayfası bunu kullanır (tek kaynak). Kaydırma
 /// yapmaz; çağıran bir ListView/Column içine koyar. Harita gömülü değil —
-/// [ShopInfo.mapsUri] harici Google Maps'te açılır (API anahtarı gerektirmez).
+/// mağaza konumu için ayrı bir sekme (bkz. MapPage) vardır; buradaki konum
+/// kartındaki "Haritada Aç" ise sistem harita uygulamasında yol tarifi için
+/// [ShopInfo.mapsUri]'yi harici açar.
 class ShopInfoCards extends StatelessWidget {
   const ShopInfoCards({super.key});
 
@@ -74,6 +76,9 @@ class ShopInfoCards extends StatelessWidget {
 }
 
 /// Konum kartı — ikon + mağaza adı + adres + "Haritada Aç". Tümü tıklanır.
+/// Kartın kendisi haritayı GÖMMEZ; tam ekran interaktif harita için ayrı bir
+/// sekme (MapPage) vardır. Buradaki "Haritada Aç" harici sistem harita
+/// uygulamasını yol tarifi için açar ([ShopInfo.mapsUri]).
 class _MapCard extends StatelessWidget {
   final VoidCallback onTap;
 

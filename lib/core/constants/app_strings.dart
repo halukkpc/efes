@@ -11,11 +11,14 @@ class AppStrings {
       'Fiyatlarımız bilgilendirme amaçlıdır. En güncel fiyatlar için, siz '
       'değerli müşterilerimizi mağazamıza bekleriz.';
 
-  // Yan menü (Drawer) seçenekleri — eskiden alt navigasyondaydı.
+  // Alt navigasyon sekme etiketleri — 4 sekme.
   static const tabPrices = 'Fiyatlar';
   static const tabInstagram = 'Instagram';
   static const tabHarita = 'Harita';
   static const tabContact = 'İletişim';
+
+  // Harita sayfası (uygulama içi tam ekran).
+  static const mapTitle = 'Harita';
 
   // Hakkında sayfası — Efes Kuyumculuk tanıtımı
   static const aboutTitle = 'Hakkında';

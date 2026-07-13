@@ -5,10 +5,11 @@ import '../../core/constants/app_icons.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Alt navigasyon — 4 sekme: Fiyatlar, Instagram, Harita, Hakkında.
-/// Instagram/Harita sekmeye basınca sayfa değiştirmez, harici uygulama açar
-/// (bkz. RootShell._onTap). Üst kenarda 1px divider, ~78px yükseklik + alt
-/// safe area.
+/// Alt navigasyon — 4 sekme: Fiyatlar, Instagram, Harita, İletişim.
+/// Instagram sekmesine basınca sayfa değiştirmez, harici uygulama açar
+/// (bkz. RootShell._onTap). Harita sekmesi uygulama içi tam ekran haritayı
+/// (MapPage) açar; harici Maps'i AÇMAZ — o yalnız "Haritada Aç" butonundan.
+/// Üst kenarda 1px divider, ~78px yükseklik + alt safe area.
 class AppBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -64,7 +65,7 @@ class AppBottomNav extends StatelessWidget {
               icon: AppIcons.mapPin,
               imagePath: 'assets/images/maps_icon.webp',
               label: AppStrings.tabHarita,
-              active: false,
+              active: currentIndex == 2,
               activeColor: colors.accent,
               inactiveColor: _inactiveColor,
               iconSize: _iconSize,

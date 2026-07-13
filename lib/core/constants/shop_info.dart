@@ -10,6 +10,14 @@ class ShopInfo {
   static const address =
       'Kuruköprü, Sefa Özler Cd. No 14/B, 01060 Seyhan/Adana';
 
+  /// Mağazanın coğrafi konumu — İletişim sayfasındaki gömülü mini haritanın
+  /// (bkz. ShopInfoCards._MapCard) pini bu noktaya düşer.
+  ///
+  /// Not: [mapsUri] (Haritada Aç) hâlâ ad+adres araması yapar; koordinat
+  /// yalnızca yerel gömülü harita içindir.
+  static const latitude = 36.98810076779357;
+  static const longitude = 35.324246254353845;
+
   /// Ekranda gösterilen okunur telefon; [phoneDial] aramada kullanılır.
   static const phoneDisplay = '0544 231 17 11';
   static const phoneDial = '+905442311711';
