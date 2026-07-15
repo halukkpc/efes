@@ -70,6 +70,21 @@ dependencies:
   # göstergesidir (bkz. shop_info_cards.dart).
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
+  # Çökme raporlama. Flutter'da yakalanmamış Dart hataları süreci çökertmez,
+  # bu yüzden Play Console'un Android Vitals'ı onları HİÇ görmez — Crashlytics
+  # bu boşluğu kapatır (bkz. core/error/error_reporter.dart).
+  # Google Analytics bilinçli olarak KAPALI: Crashlytics gerektirmiyor, sadece
+  # breadcrumb'ları kaybediyoruz. Karşılığında Data Safety beyanı "crash logs"
+  # ile sınırlı kalıyor.
+  firebase_core: ^4.12.1
+  firebase_crashlytics: ^5.2.6
+  # Play In-App Update — "yeni sürüm var" yumuşak uyarısı (bkz. update_gate.dart).
+  # Play'in kendisi en son sürümü bildiği için worker'a sürüm alanı eklemek ve
+  # her yayında elle güncellemek gerekmiyor. minAppVersion tabanlı ZORUNLU kapı
+  # ayrı ve bağımsız duruyor — o acil durum kolu, bu rutin hatırlatma.
+  # NOT: yalnızca Play'den kurulan uygulamada çalışır; debug/sideload'da
+  # checkForUpdate() hata fırlatır, bu yüzden çağrı fail-open sarmalanmıştır.
+  in_app_update: ^5.0.0
 
 dev_dependencies:
   flutter_test:

@@ -1,5 +1,11 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
+
 plugins {
     id("com.android.application")
+    // START: FlutterFire Configuration
+    id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
+    // END: FlutterFire Configuration
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -30,6 +36,22 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+
+            configure<CrashlyticsExtension> {
+                // R8 mapping dosyasını Google'a YÜKLEME. Bu adım release
+                // build'i ağa bağımlı kılıyor ve bu makinede zaten patlıyor
+                // (firebasecrashlyticssymbols.googleapis.com IPv4 kaydı DNS'te
+                // zaman aşımına uğruyor -> UnknownHostException).
+                //
+                // Kaybımız: release'te R8 ile minify edilen Android/Kotlin
+                // tarafının stack trace'leri okunmaz kalır. Bu uygulamada o
+                // yüzey çok ince (MainActivity + eklentiler). Asıl önemsediğimiz
+                // Dart hataları bundan ETKİLENMEZ — onlar recordError ile Dart
+                // stack trace'i olarak gider, R8'in haberi bile olmaz.
+                //
+                // İhtiyaç olursa tek yapılacak: burayı true çevirmek.
+                mappingFileUploadEnabled = false
+            }
         }
     }
 }

@@ -166,9 +166,6 @@ class _LoadedBody extends StatelessWidget {
               a.category == AssetCategory.metal,
         )
         .toList();
-    final currencyAssets = assets
-        .where((a) => a.category == AssetCategory.currency)
-        .toList();
 
     // Öncelik: internet yok > kaynak erişilemez > veri eskidi > sorun yok.
     final bool hasConnectionProblem = connection != PricesConnection.ok;
@@ -231,13 +228,6 @@ class _LoadedBody extends StatelessWidget {
                     dividerColor: colors.divider,
                     scheme: scheme,
                   ),
-                  _PriceCard(
-                    header: AppStrings.sectionCurrency,
-                    assets: currencyAssets,
-                    priceById: priceById,
-                    dividerColor: colors.divider,
-                    scheme: scheme,
-                  ),
                 ],
               ),
             ),
@@ -248,7 +238,7 @@ class _LoadedBody extends StatelessWidget {
   }
 }
 
-/// Kart başlığındaki Alış/Satış etiketleri — "ALTIN"/"DÖVİZ" satırının sağına,
+/// Kart başlığındaki Alış/Satış etiketleri — "BİRİM" satırının sağına,
 /// alttaki fiyat sütunlarıyla aynı genişlikte iki hücre olarak yerleşir.
 class _AlisSatisLabels extends StatelessWidget {
   const _AlisSatisLabels();
@@ -287,15 +277,13 @@ class _LoadingBody extends StatelessWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
+        // rowCount, kSeedAssets'teki 6 altın birimiyle eşleşir — iskelet ile
+        // gerçek liste aynı yükseklikte olsun, veri gelince zıplama olmasın.
+        // (Bir de 3 satırlık "DÖVİZ" iskeleti vardı; döviz v16'da kaldırıldığı
+        // için yüklenirken görünüp sonra kaybolan hayalet karta dönüşmüştü.)
         _SkeletonCard(
           header: AppStrings.sectionUnit,
-          rowCount: 7,
-          dividerColor: colors.divider,
-          scheme: scheme,
-        ),
-        _SkeletonCard(
-          header: AppStrings.sectionCurrency,
-          rowCount: 3,
+          rowCount: 6,
           dividerColor: colors.divider,
           scheme: scheme,
         ),
@@ -348,7 +336,8 @@ class _ErrorBody extends StatelessWidget {
   }
 }
 
-/// Varlık grubunu kapsayan kart (ALTIN / DÖVİZ) — sadece fiyatı olan satırlar.
+/// Varlık grubunu kapsayan kart — sadece fiyatı olan satırlar çizilir; hiç
+/// satır kalmazsa kart tamamen gizlenir.
 class _PriceCard extends StatelessWidget {
   final String header;
   final List<Asset> assets;

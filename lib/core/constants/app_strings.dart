@@ -35,9 +35,9 @@ class AppStrings {
   static const pricesInfoNote = 'Fiyatlarımız bilgilendirme amaçlıdır.';
   static const pricesAppBarTitle =
       'Fiyatlar'; // tabPrices ile aynı değer, farklı bağlam
-  /// Altın + gümüş birleşik kart başlığı (ayrı kart yok — bkz. prices_page.dart).
+  /// Tek fiyat kartının başlığı. (Bir de "DÖVİZ" kartı vardı; döviz kalemleri
+  /// v16'da kaldırılınca kart hep boş kaldı ve silindi.)
   static const sectionUnit = 'BİRİM';
-  static const sectionCurrency = 'DÖVİZ';
   static const buyLabel = 'Alış';
   static const sellLabel = 'Satış';
 
@@ -48,6 +48,19 @@ class AppStrings {
       'güncelleyin.';
   static const updateRequiredButton = 'Güncelle';
   static const updateLaunchError = 'Mağaza açılamadı';
+
+  // Yumuşak güncelleme (Play In-App Update) — zorunlu kapıdan AYRI. İndirme
+  // arka planda biter, kullanıcı akışı hiç kesilmez; kurulum için yeniden
+  // başlatma gerektiği bu şeritle bildirilir ve kullanıcı erteleyebilir.
+  static const updateReadyBody = 'Yeni sürüm indirildi';
+  static const updateReadyButton = 'Yeniden Başlat';
+
+  // Açılış hatası (StartupFailureApp) — DI/DB/ayar yüklemesi patladığında.
+  // runApp hiç çağrılamadığı için kullanıcı aksi halde siyah ekranda kalırdı.
+  static const startupErrorTitle = 'Uygulama başlatılamadı';
+  static const startupErrorBody =
+      'Beklenmeyen bir sorun oluştu. Lütfen uygulamayı tamamen kapatıp '
+      'yeniden açın.';
 
   // Fiyatlar — durum metinleri (BLoC state'leri)
   static const pricesErrorTitle = 'Fiyatlar yüklenemedi';
@@ -84,11 +97,21 @@ class AppStrings {
 
   // Gizlilik sayfası
   static const privacyTitle = 'Gizlilik';
+
+  /// DİKKAT: Bu metin Play Console'daki Data Safety beyanı ve worker'daki
+  /// /privacy sayfasıyla TUTARLI kalmalı. Üçü birbiriyle çelişirse Play'in
+  /// Kullanıcı Verileri politikası ihlal edilmiş olur.
   static const privacyBody =
-      'Efes Kuyumculuk hiçbir kişisel veri toplamaz. Fiyat verileri '
-      'altinapi.com genel API\'sinden alınır. Uygulama hesap/giriş '
-      'gerektirmez, reklam veya takip içermez.\n\n'
-      'Uygulama ile ilgili tüm ayarlar, cihazınızda yerel olarak tutulur.\n\n'
+      'Efes Kuyumculuk hesap veya giriş gerektirmez; reklam ve reklam takibi '
+      'içermez. Adınız, telefon numaranız veya konumunuz gibi kişisel '
+      'bilgileriniz toplanmaz.\n\n'
+      'Uygulama beklenmeyen bir hata verdiğinde, sorunu giderebilmemiz için '
+      'teşhis bilgisi toplanır: hatanın teknik ayrıntısı, cihaz modeli, '
+      'işletim sistemi sürümü ve uygulama sürümü. Bu kayıtlar Google Firebase '
+      'Crashlytics ile işlenir, yalnızca hataları gidermek için kullanılır ve '
+      'üçüncü taraflarla paylaşılmaz.\n\n'
+      'Fiyat verileri altinapi.com genel API\'sinden alınır. Uygulama ile '
+      'ilgili tüm ayarlar cihazınızda yerel olarak tutulur.\n\n'
       'Bu uygulama, Efes Kuyumculuk müşterileri için Logiko Studio tarafından '
       'geliştirilmiştir.';
 

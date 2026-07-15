@@ -34,15 +34,15 @@ class MapPage extends StatelessWidget {
               minZoom: 3,
               maxZoom: 19,
               interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.pinchZoom |
+                flags:
+                    InteractiveFlag.pinchZoom |
                     InteractiveFlag.drag |
                     InteractiveFlag.doubleTapZoom,
               ),
             ),
             children: [
               TileLayer(
-                urlTemplate:
-                    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.logiko.efes',
                 maxNativeZoom: 19,
               ),
@@ -53,13 +53,13 @@ class MapPage extends StatelessWidget {
                     width: 44,
                     height: 44,
                     alignment: Alignment.topCenter,
+                    // Gölgesiz — blur'lu Shadow, harita pan'i sırasında ayrı bir
+                    // snapshot'a rasterize olup transform'u kaçırıyor ve eski
+                    // konumunda donuyordu.
                     child: Icon(
                       AppIcons.mapPin,
                       size: 40,
                       color: colors.accent,
-                      shadows: const [
-                        Shadow(color: Colors.black45, blurRadius: 4),
-                      ],
                     ),
                   ),
                 ],
@@ -85,9 +85,7 @@ class MapPage extends StatelessWidget {
             left: AppSpacing.s4,
             right: AppSpacing.s4,
             bottom: AppSpacing.s4,
-            child: _ShopInfoOverlay(
-              onOpenMaps: () => _openMaps(context),
-            ),
+            child: _ShopInfoOverlay(onOpenMaps: () => _openMaps(context)),
           ),
         ],
       ),

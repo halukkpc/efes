@@ -15,17 +15,12 @@ const _locale = 'tr_TR';
 const _minus = '−';
 
 final NumberFormat _moneyFormat = NumberFormat('#,##0.00', _locale);
-final NumberFormat _money4Format = NumberFormat('#,##0.0000', _locale);
 final NumberFormat _percentFormat = NumberFormat('#,##0.00', _locale);
 final NumberFormat _wholeFormat = NumberFormat('#,##0', _locale);
 
 /// `₺4.187,40` — sembol önde (tr_TR varsayılanı sembolü arkaya alır, bu yüzden
 /// elle ekliyoruz).
 String formatTRY(double v) => '₺${_moneyFormat.format(v)}';
-
-/// `₺46,6619` — 4 ondalıklı. Truncgil alış/satış makası çok küçük olduğundan
-/// (döviz için ~1 kuruş), makası görünür kılmak için dövizde kullanılır.
-String formatTRY4(double v) => '₺${_money4Format.format(v)}';
 
 /// `$4.178,50` — dolar bazlı (uluslararası ons altın USD ile kote edilir).
 /// Binlik/ondalık ayıracı yine tr_TR (`.` / `,`); yalnızca sembol farklı.

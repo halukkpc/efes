@@ -1,7 +1,11 @@
-/// Varlık kategorisi — ikon ve bölüm başlığı gösterimi bu değere göre değişir.
+/// Varlık kategorisi — ikon gösterimi bu değere göre değişir.
+///
+/// `currency` (döviz) ve `parity` (parite) v16'da kaldırıldı: döviz kalemleri
+/// uygulamadan çıkarıldı (bkz. kRemovedAssetsV16), parite ise hiç kullanılmadı.
+/// Geri gelirlerse enum'a eklemek yeterli — DB'de kategori index değil İSİM
+/// olarak saklanıyor (bkz. AssetCategoryConverter), o yüzden değer çıkarmak
+/// mevcut kurulumları bozmaz.
 enum AssetCategory {
-  gold, // altın (gram, çeyrek, yarım, tam, ata)
+  gold, // altın (has, 22/24 ayar gram, çeyrek, yarım, tam)
   metal, // değerli maden — altın dışı (gümüş; ileride platin/paladyum)
-  currency, // döviz (USD/TRY, EUR/TRY, GBP/TRY)
-  parity, // parite (EUR/USD vb.) — MVP'de yok, ileride kullanılacak
 }

@@ -46,10 +46,10 @@ class _RootShellState extends State<RootShell>
   /// Alt navigasyonun görsel sekme indeksi (0-3) → IndexedStack indeksi.
   /// Instagram (1) sayfa değildir; diğerleri: 0→Fiyatlar, 2→Harita, 3→İletişim.
   int get _pageIndex => switch (_currentIndex) {
-        2 => 1, // MapPage
-        3 => 2, // AboutPage (İletişim)
-        _ => 0, // PricesPage
-      };
+    2 => 1, // MapPage
+    3 => 2, // AboutPage (İletişim)
+    _ => 0, // PricesPage
+  };
 
   Future<void> _onTap(int index) async {
     if (index == 1) {

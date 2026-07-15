@@ -7,7 +7,9 @@ Bu dosya Claude Code'a ilk sprint için verilecek bağlamdır. Proje root'una `C
 **İsim:** Efes
 **Paket:** com.logiko.efes
 **Stüdyo:** Logiko Studio
-**Tagline:** Altın & Döviz fiyat takip — sade, hızlı, reklamsız hisli.
+**Tagline:** Altın fiyat takip — sade, hızlı, reklamsız hisli.
+**Kapsam:** Yalnızca altın (6 birim: HAS, 1GR22K, 1GR24K, Çeyrek, Yarım, Tam).
+Döviz ve gümüş v16 migration'ında kaldırıldı (bkz. `kRemovedAssetsV16`).
 **Hedef:** Türkiye, Türkçe, sıradan tüketici (yatırımcı değil). Google Play. Halka açık uygulama.
 
 ## Teknoloji Yığını

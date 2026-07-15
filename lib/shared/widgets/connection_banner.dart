@@ -122,8 +122,18 @@ class ConnectionBanner extends StatelessWidget {
 /// diye ay adları elde tutulur; yerel saate çevrilir.
 String _formatLastUpdate(DateTime dt) {
   const months = [
-    'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
-    'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
+    'Oca',
+    'Şub',
+    'Mar',
+    'Nis',
+    'May',
+    'Haz',
+    'Tem',
+    'Ağu',
+    'Eyl',
+    'Eki',
+    'Kas',
+    'Ara',
   ];
   final local = dt.toLocal();
   String two(int n) => n.toString().padLeft(2, '0');

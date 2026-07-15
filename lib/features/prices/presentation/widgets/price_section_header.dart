@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
 
-/// "ALTIN" / "DÖVİZ" gibi liste bölüm başlıkları.
+/// Liste bölüm başlığı — şu an tek kart var ("BİRİM").
 ///
 /// [trailing] verilirse başlığın sağına yerleştirilir (ör. Alış/Satış sütun
 /// etiketleri); bu durumda sağ iç boşluk satır padding'ine (s3) düşürülür ki

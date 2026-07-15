@@ -5,7 +5,6 @@ import '../../../../core/constants/app_icons.dart';
 import '../../../../core/database/database.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/number_format.dart';
-import '../../../../shared/mock/asset_category.dart';
 import '../../../../shared/mock/price_direction.dart';
 import '../../../../shared/widgets/asset_icon.dart';
 import '../../data/models/price_with_status.dart';
@@ -38,11 +37,10 @@ class PriceRow extends StatefulWidget {
   /// sabit. Geniş altın fiyatları (₺41.673,37 @15px) tek satıra sığacak kadar.
   static const double columnWidth = 94;
 
-  /// Favori slotu (14) + varlık ikonu + isim-fiyat arası boşluk (s2) —
+  /// Favori slotu (14) + varlık ikonu (10) + isim-fiyat arası boşluk (s2) —
   /// alttaki günlük fark etiketi bu kadar içeriden başlar, ismin SOL
   /// kenarıyla aynı hizada durur.
-  static double _changeIndent(bool isCurrency) =>
-      14 + (isCurrency ? 30 : 10) + AppSpacing.s2;
+  static const double _changeIndent = 14 + 10 + AppSpacing.s2;
 
   @override
   State<PriceRow> createState() => _PriceRowState();
@@ -114,16 +112,8 @@ class _PriceRowState extends State<PriceRow>
     final colors = context.appColors;
     final asset = widget.asset;
     final quote = widget.price.quote;
-    // Gümüş (metal) altın gibi davranır; yalnızca döviz farklı biçimlenir.
-    final isCurrency = asset.category == AssetCategory.currency;
-    final currencySymbol = isCurrency ? asset.unit : '';
-    // Döviz makası çok küçük → 4 ondalık; altın/gümüş büyük → 2 ondalık.
-    final String Function(double) fmtPrice = isCurrency
-        ? formatTRY4
-        : formatTRY;
-    // Altın/Gümüş kartında maden adı başlıkta zaten var → kısa ad ("Gram",
-    // "Çeyrek"). Döviz tam adıyla kalır ("Dolar", "Sterlin").
-    final displayName = isCurrency ? asset.name : asset.shortName;
+    // Kartta maden adı başlıkta zaten var → satırda kısa ad ("ÇEYREK", "HAS").
+    final displayName = asset.shortName;
 
     // İçerik animasyondan bağımsız → bir kez kurulup AnimatedBuilder'a child
     // olarak verilir (her karede yeniden inşa edilmez).
@@ -150,11 +140,7 @@ class _PriceRowState extends State<PriceRow>
                       ? Icon(AppIcons.star, size: 12, color: colors.accent)
                       : null,
                 ),
-                AssetIcon(
-                  category: asset.category,
-                  currencySymbol: currencySymbol,
-                  size: isCurrency ? 30 : 10,
-                ),
+                AssetIcon(category: asset.category, size: 10),
                 const SizedBox(width: AppSpacing.s2),
                 Expanded(
                   child: Text(
@@ -169,17 +155,15 @@ class _PriceRowState extends State<PriceRow>
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s2),
-                _PriceColumn(value: fmtPrice(quote.buy)),
+                _PriceColumn(value: formatTRY(quote.buy)),
                 const SizedBox(width: AppSpacing.s2),
-                _PriceColumn(value: fmtPrice(quote.sell)),
+                _PriceColumn(value: formatTRY(quote.sell)),
               ],
             ),
             const SizedBox(height: 3),
             // Alt çizgi: günlük fark — ismin sol kenarıyla aynı hizada.
             Padding(
-              padding: EdgeInsets.only(
-                left: PriceRow._changeIndent(isCurrency),
-              ),
+              padding: const EdgeInsets.only(left: PriceRow._changeIndent),
               child: _ChangeLabel(
                 percent: quote.changePercent,
                 direction: quote.changeDirection,
