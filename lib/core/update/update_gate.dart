@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -26,9 +27,18 @@ class UpdateGate extends StatefulWidget {
 
   const UpdateGate({super.key, required this.child});
 
-  /// Google Play mağaza sayfası — "Güncelle" bunu dışarıda açar.
+  /// Google Play mağaza sayfası — Android'de "Güncelle" bunu dışarıda açar.
   static const playStoreUrl =
       'https://play.google.com/store/apps/details?id=com.logiko.efes';
+
+  /// App Store sayfası — iOS'ta "Güncelle" bunu açar.
+  /// TODO: Uygulama App Store Connect'te oluşturulunca Apple'ın verdiği
+  /// sayısal ID ile değiştirilecek (şu anki değer yer tutucu).
+  static const appStoreUrl = 'https://apps.apple.com/tr/app/id0000000000';
+
+  /// Çalışılan platformun mağaza sayfası.
+  static String get storeUrl =>
+      defaultTargetPlatform == TargetPlatform.iOS ? appStoreUrl : playStoreUrl;
 
   @override
   State<UpdateGate> createState() => _UpdateGateState();
@@ -69,7 +79,12 @@ class _UpdateGateState extends State<UpdateGate> {
   /// **Fail-open:** uygulama Play dışından kurulduysa (debug, sideload, doğrudan
   /// APK) [InAppUpdate.checkForUpdate] hata fırlatır — bu normaldir, sessizce
   /// geçilir.
+  ///
+  /// **Yalnızca Android:** `in_app_update` Play'e özgü; iOS'ta karşılığı yok
+  /// (App Store zorla indirme başlatmaya izin vermez). iOS'ta rutin hatırlatma
+  /// yok, yalnızca `minAppVersion` tabanlı zorunlu kapı çalışır.
   Future<void> _checkFlexibleUpdate() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
     try {
       final info = await InAppUpdate.checkForUpdate();
       if (info.updateAvailability != UpdateAvailability.updateAvailable) return;
@@ -126,7 +141,7 @@ class _UpdateGateState extends State<UpdateGate> {
   Future<void> _launchStore(BuildContext dialogContext) async {
     try {
       final ok = await launchUrl(
-        Uri.parse(UpdateGate.playStoreUrl),
+        Uri.parse(UpdateGate.storeUrl),
         mode: LaunchMode.externalApplication,
       );
       if (!ok && dialogContext.mounted) {

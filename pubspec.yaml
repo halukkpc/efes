@@ -108,8 +108,10 @@ dev_dependencies:
 # Yeniden üretmek için: dart run tool/make_icon.dart && dart run flutter_launcher_icons
 flutter_launcher_icons:
   android: true
-  ios: false
+  ios: true
   image_path: assets/icon/app_icon.png
+  # App Store ikonlarda alfa kanalını reddeder; iOS seti üretilirken kaldır.
+  remove_alpha_ios: true
   adaptive_icon_background: "#F2EDE0" # kirli beyaz — logoyla kontrast
   adaptive_icon_foreground: assets/icon/app_icon_foreground.png
 
