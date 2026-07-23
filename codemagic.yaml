@@ -1,0 +1,32 @@
+# Codemagic CI — iOS build'lerini Mac'siz (bulut macOS) almak için.
+#
+# Faz 1 (şu an): imzasız derleme doğrulaması. Apple hesabı, sertifika,
+# provisioning HİÇBİRİ gerekmez — sadece "uygulama iOS'ta derleniyor mu?"
+# sorusunu cevaplar (CocoaPods + Xcode derlemesinin tamamı çalışır).
+#
+# Faz 2 (Apple Developer hesabı aktifleşince): App Store Connect API anahtarı
+# Codemagic'e tanıtılıp bu dosyaya imzalama + TestFlight yayın workflow'u
+# eklenecek (bkz. memory: ios-appstore-prep).
+workflows:
+  ios-unsigned:
+    name: iOS imzasız doğrulama
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      # Yerel geliştirmeyle aynı stable sürüm (Dart 3.12.2) — sürpriz fark olmasın.
+      flutter: 3.44.4
+      xcode: latest
+      cocoapods: default
+    # Bilinçli olarak `triggering` yok: build yalnızca Codemagic panelinden elle
+    # başlatılır. Ücretsiz katmanın aylık 500 dakikası her push'ta yanmasın.
+    scripts:
+      - name: Paketler
+        script: flutter pub get
+      - name: Analiz
+        script: flutter analyze
+      - name: Testler
+        script: flutter test
+      - name: iOS build (imzasız)
+        script: flutter build ios --release --no-codesign
+    artifacts:
+      - build/ios/iphoneos/Runner.app
