@@ -20,10 +20,11 @@ workflows:
       flutter: 3.44.4
       xcode: latest
       cocoapods: default
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.logiko.efes
     # Bilinçli olarak `triggering` yok: build yalnızca panelden elle başlatılır.
+    # NOT: environment.ios_signing (distribution_type/bundle_identifier) kısayolu
+    # BİLEREK kullanılmıyor — aşağıdaki elle yazılmış script zinciriyle (keychain +
+    # fetch-signing-files + use-profiles) aynı anda kullanmak "mixed code signing
+    # settings" hatasına yol açıyor (bkz. codemagic-ci-cd/codemagic-docs#2280).
     scripts:
       - name: Paketler
         script: flutter pub get
@@ -31,11 +32,15 @@ workflows:
         script: flutter analyze
       - name: Testler
         script: flutter test
+      - name: Set up keychain
+        script: keychain initialize
       - name: Sertifika + provisioning profili oluştur/çek
         script: |
           app-store-connect fetch-signing-files com.logiko.efes \
             --type IOS_APP_STORE \
             --create
+      - name: Set up signing certificate
+        script: keychain add-certificates
       - name: Kod imzalama ayarlarını uygula
         script: |
           xcode-project use-profiles
