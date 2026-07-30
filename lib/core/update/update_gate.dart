@@ -32,9 +32,7 @@ class UpdateGate extends StatefulWidget {
       'https://play.google.com/store/apps/details?id=com.logiko.efes';
 
   /// App Store sayfası — iOS'ta "Güncelle" bunu açar.
-  /// TODO: Uygulama App Store Connect'te oluşturulunca Apple'ın verdiği
-  /// sayısal ID ile değiştirilecek (şu anki değer yer tutucu).
-  static const appStoreUrl = 'https://apps.apple.com/tr/app/id0000000000';
+  static const appStoreUrl = 'https://apps.apple.com/tr/app/id6796394253';
 
   /// Çalışılan platformun mağaza sayfası.
   static String get storeUrl =>

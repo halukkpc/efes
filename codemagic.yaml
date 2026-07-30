@@ -4,10 +4,48 @@
 # provisioning HİÇBİRİ gerekmez — sadece "uygulama iOS'ta derleniyor mu?"
 # sorusunu cevaplar (CocoaPods + Xcode derlemesinin tamamı çalışır).
 #
-# Faz 2 (Apple Developer hesabı aktifleşince): App Store Connect API anahtarı
-# Codemagic'e tanıtılıp bu dosyaya imzalama + TestFlight yayın workflow'u
-# eklenecek (bkz. memory: ios-appstore-prep).
+# Faz 2 (23 Tem 2026'da eklendi): Apple Developer hesabı aktif, App Store Connect
+# API anahtarı Codemagic'e "Codemagic CI" adıyla tanıtıldı (Developer Portal
+# entegrasyonu). ios-testflight workflow'u otomatik imzalama yapıp derlemeyi
+# doğrudan TestFlight'a yükler — App Store Connect'te "Efes Kuyumculuk"
+# (Apple ID 6796394253) kaydı zaten oluşturuldu.
 workflows:
+  ios-testflight:
+    name: iOS TestFlight yayını
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Codemagic CI
+    environment:
+      flutter: 3.44.4
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.logiko.efes
+    # Bilinçli olarak `triggering` yok: build yalnızca panelden elle başlatılır.
+    scripts:
+      - name: Paketler
+        script: flutter pub get
+      - name: Analiz
+        script: flutter analyze
+      - name: Testler
+        script: flutter test
+      - name: Kod imzalama ayarlarını çek
+        script: |
+          xcode-project use-profiles
+      - name: iOS build (imzalı, IPA)
+        script: |
+          flutter build ipa --release \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
   ios-unsigned:
     name: iOS imzasız doğrulama
     instance_type: mac_mini_m2
