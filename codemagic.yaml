@@ -17,6 +17,10 @@ workflows:
     integrations:
       app_store_connect: Codemagic CI Signing
     environment:
+      groups:
+        # CERTIFICATE_PRIVATE_KEY — ilk kez sertifika oluşturmak için gereken
+        # RSA anahtarı, Codemagic panelinde app-level secret olarak eklendi.
+        - ios_signing
       flutter: 3.44.4
       xcode: latest
       cocoapods: default
