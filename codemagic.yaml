@@ -31,7 +31,12 @@ workflows:
         script: flutter analyze
       - name: Testler
         script: flutter test
-      - name: Kod imzalama ayarlarını çek
+      - name: Sertifika + provisioning profili oluştur/çek
+        script: |
+          app-store-connect fetch-signing-files com.logiko.efes \
+            --type IOS_APP_STORE \
+            --create
+      - name: Kod imzalama ayarlarını uygula
         script: |
           xcode-project use-profiles
       - name: iOS build (imzalı, IPA)
