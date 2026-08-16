@@ -15,6 +15,12 @@ analyzer:
     # vb.) build/ios/SourcePackages/ altına indiriyor; analyzer bunları tarayıp
     # üçüncü parti koddaki uyarılara takılmasın (bkz. Codemagic ilk build hatası).
     - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 linter:
   # The lint rules applied to this project can be customized in the
