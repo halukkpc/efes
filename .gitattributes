@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Tasarım dosyası dil istatistiğine sayılmasın (repo Dart olarak görünsün)
+Efes_Tasarim_Sistemi.html linguist-documentation
